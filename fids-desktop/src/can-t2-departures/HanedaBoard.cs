@@ -205,20 +205,26 @@ namespace PkxDepartures
             {
                 string term = f.Terminal.Trim().ToUpperInvariant();
                 if (term.Length == 1 && char.IsDigit(term[0])) term = "T" + term;
-                FillHnd(g, term == "T3" ? Color.FromArgb(61, 148, 155) : term == "T2" ? Color.FromArgb(53, 88, 139) :
-                    Color.FromArgb(99, 99, 113), 826, y + 4, 46, 26);
-                HndText(g, term, font, 826, y, 46, 34, HndInk, StringAlignment.Center);
+                var background = term == "T3" ? Color.FromArgb(61, 148, 155) : term == "T2" ? Color.FromArgb(53, 88, 139) :
+                    Color.FromArgb(99, 99, 113);
+                DrawHanedaBadge(g, term, font, new Rectangle(826, y + 4, 46, 26), background, HndInk);
             }
             if (!string.IsNullOrWhiteSpace(f.Gate))
             {
-                bool changed = status == NewGate;
-                FillHnd(g, changed ? HndYellow : Color.FromArgb(223, 227, 239), 899, y + 4, 67, 26);
-                HndText(g, f.Gate, font, 899, y, 67, 34, Color.FromArgb(20, 26, 41), StringAlignment.Center);
+                var background = status == NewGate ? HndYellow : Color.FromArgb(223, 227, 239);
+                DrawHanedaBadge(g, f.Gate, font, new Rectangle(899, y + 4, 67, 26), background, Color.FromArgb(20, 26, 41));
             }
             if (attention) FillHnd(g, HndYellow, 998, y + 6, 5, 23);
             string remarks = status == null ? (hanedaJapanese ? f.Remarks : f.RemarksEnglish) :
                 (hanedaJapanese ? status.Asian : status.English);
             HndText(g, remarks, remarksFont, 1009, y, 268, 34, attention ? HndYellow : HndInk);
+        }
+
+        private static void DrawHanedaBadge(Graphics g, string value, Font font, Rectangle bounds, Color background, Color ink)
+        {
+            FillHnd(g, background, bounds.X, bounds.Y, bounds.Width, bounds.Height);
+            // At the board's 26 px font size, centered GDI+ line metrics put capitals and digits 3 px below center.
+            HndText(g, value, font, bounds.X, bounds.Y - 3, bounds.Width, bounds.Height, ink, StringAlignment.Center);
         }
 
         private static string PairHnd(string a, string b)
