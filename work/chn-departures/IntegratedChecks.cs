@@ -126,6 +126,56 @@ namespace ChnDepartures
             }
         }
 
+        private static void CheckHanedaBadgeAlignment(string output)
+        {
+            using (var board = new ItamiBoard())
+            {
+                board.SelectHaneda(true);
+                var rows = new[] { "149", "108A" }.Select(gate =>
+                {
+                    var row = ItamiSources.Make("NH123", null, DateTimeOffset.Now, "Taipei", "Taipei", null, "", "", gate);
+                    row.Terminal = "T3";
+                    return row;
+                }).ToList();
+                AirportModule.Set(board, "flights", rows);
+                AirportModule.Call(board, "ShowPage", true);
+                foreach (var size in new[] { new Size(1280, 720), new Size(1920, 1080), new Size(3840, 1958) })
+                using (var image = new Bitmap(size.Width, size.Height))
+                using (var graphics = Graphics.FromImage(image))
+                {
+                    AirportModule.Call(board, "RenderHaneda", graphics, new Rectangle(Point.Empty, size));
+                    double zoom = Math.Min(size.Width / 1280.0, size.Height / 720.0);
+                    double left = (size.Width - 1280 * zoom) / 2, top = (size.Height - 720 * zoom) / 2;
+                    for (int i = 0; i < rows.Count; i++)
+                    foreach (bool terminal in new[] { true, false })
+                    {
+                        int x = (int)Math.Round(left + (terminal ? 826 : 899) * zoom);
+                        int width = (int)Math.Round((terminal ? 46 : 67) * zoom);
+                        int middle = (int)Math.Round(top + (127 + 34 * i) * zoom);
+                        int background = image.GetPixel(x + 2, middle).ToArgb();
+                        int first = middle, last = middle;
+                        while (first > 0 && image.GetPixel(x + 2, first - 1).ToArgb() == background) first--;
+                        while (last + 1 < image.Height && image.GetPixel(x + 2, last + 1).ToArgb() == background) last++;
+                        Require(Math.Abs((last - first + 1) - 26 * zoom) <= 2, "Haneda badge height at " + size);
+                        var inkRows = Enumerable.Range(first, last - first + 1).Where(y =>
+                            Enumerable.Range(x + 2, width - 4).Any(px => terminal ?
+                                image.GetPixel(px, y).R > 180 : image.GetPixel(px, y).R < 100)).ToArray();
+                        Require(inkRows.Length != 0, "Haneda badge has visible glyphs");
+                        int above = inkRows.First() - first, below = last - inkRows.Last();
+                        Require(Math.Abs(above - below) <= 2, string.Format(
+                            "Haneda {0} at {1}: {2}px above, {3}px below", terminal ? "T3" : rows[i].Gate, size, above, below));
+                    }
+                    if (size.Width == 3840)
+                    {
+                        var area = Rectangle.Round(new RectangleF((float)(left + 814 * zoom), (float)(top + 110 * zoom),
+                            (float)(164 * zoom), (float)(68 * zoom)));
+                        using (var crop = image.Clone(area, image.PixelFormat))
+                            crop.Save(Path.Combine(output, "haneda-badge-detail.png"));
+                    }
+                }
+            }
+        }
+
         private static void CheckFraGateCells(string output)
         {
             using (var board = new FraBoard { Size = new Size(950, 530) })
@@ -163,6 +213,7 @@ namespace ChnDepartures
         private static async Task CheckIntegratedWindow(MainWindow window, string output)
         {
             CheckHanedaPanel(output);
+            CheckHanedaBadgeAlignment(output);
             CheckFraGateCells(output);
             CheckHongKongFlightNumbers();
             CheckFullDayWindow();

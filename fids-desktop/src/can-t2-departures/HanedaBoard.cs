@@ -223,8 +223,23 @@ namespace PkxDepartures
         private static void DrawHanedaBadge(Graphics g, string value, Font font, Rectangle bounds, Color background, Color ink)
         {
             FillHnd(g, background, bounds.X, bounds.Y, bounds.Width, bounds.Height);
-            // At the board's 26 px font size, centered GDI+ line metrics put capitals and digits 3 px below center.
-            HndText(g, value, font, bounds.X, bounds.Y - 3, bounds.Width, bounds.Height, ink, StringAlignment.Center);
+            // Align the visible glyphs before the panel's zoom is applied.
+            using (var glyphs = new GraphicsPath())
+            using (var format = StringFormat.GenericTypographic)
+            using (var family = font.FontFamily)
+            using (var brush = new SolidBrush(ink))
+            {
+                glyphs.AddString(value, family, (int)font.Style, font.Size, PointF.Empty, format);
+                if (glyphs.PointCount == 0) return;
+                var box = glyphs.GetBounds();
+                float sx = Math.Min(1f, (bounds.Width - 2) / box.Width);
+                float sy = Math.Min(1f, (bounds.Height - 2) / box.Height);
+                float x = bounds.X + (bounds.Width - box.Width * sx) / 2 - box.X * sx;
+                float y = bounds.Y + (bounds.Height - box.Height * sy) / 2 - box.Y * sy;
+                using (var position = new Matrix(sx, 0, 0, sy, x, y))
+                    glyphs.Transform(position);
+                g.FillPath(brush, glyphs);
+            }
         }
 
         private static string PairHnd(string a, string b)
