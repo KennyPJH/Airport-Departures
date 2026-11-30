@@ -38,7 +38,7 @@ foreach ($size in @(16,32,48,64,128,256)) {
         if ($size -eq 256) { $bitmap.Save((Join-Path $output 'Airport-Departures-icon.png'),[Drawing.Imaging.ImageFormat]::Png) }
     } finally { $drawing.Dispose();$bitmap.Dispose();$png.Dispose() }
 }
-$icon = Join-Path $source 'app.ico'
+$icon = Join-Path $output 'app.ico'
 $writer = [IO.BinaryWriter]::new([IO.File]::Create($icon))
 try {
     $writer.Write([uint16]0);$writer.Write([uint16]1);$writer.Write([uint16]$images.Count)
@@ -63,11 +63,26 @@ foreach ($id in $modules.Keys) {
 }
 [IO.File]::WriteAllLines((Join-Path $output 'modules.tsv'),$manifest,[Text.UTF8Encoding]::new($true))
 foreach ($name in @('Program.cs','AirportCatalog.cs','AirportModule.cs','MainWindow.cs','UnifiedFooter.cs','DisplayFonts.cs','ChnScreenSaver.cs')) { $arguments += (Join-Path $source $name) }
-if($Check){$arguments += (Join-Path $source 'ChnChecks.cs'); $arguments += (Join-Path $source 'ChnSaverChecks.cs')}
+$fids = Join-Path $root 'fids-desktop'
+$inputs = & (Join-Path $fids 'src\can-t2-departures\compiler-inputs.ps1') -Framework (Split-Path -Parent $compiler)
+$arguments += '/define:CHN_HOST,PKX_HD,PKX_SAVER'
+$arguments += $inputs.References + $inputs.Resources + $inputs.Sources
+$arguments += @(& (Join-Path $source 'airline-resources.ps1') -Root $root)
+foreach ($name in @('IntegratedWindow.cs','IntegratedFeeds.cs','FidsDisplay.cs','SaverProfiles.cs','SaverOptions.cs')) {
+    $arguments += (Join-Path $source $name)
+}
+if($Check){
+    foreach ($name in @('ChnChecks.cs','ChnSaverChecks.cs','IntegratedChecks.cs','AirlineLogoChecks.cs','AirlineLogoCatalog.cs')) { $arguments += (Join-Path $source $name) }
+    $arguments += "/resource:$fids\src\can-t2-departures\itami-assets\labels.tsv,Chn.LogoCatalog.Labels"
+    $arguments += "/resource:$root\docs\pvg-airline-coverage.tsv,Chn.LogoCatalog.Pvg"
+    $arguments += "/resource:$root\docs\alliance-airline-coverage.tsv,Chn.LogoCatalog.Alliances"
+}
 $response = Join-Path $output ([guid]::NewGuid().ToString('N')+'.rsp')
+$fontResource = [IO.Path]::ChangeExtension($response, 'resources')
 try {
+    $arguments += & (Join-Path $fids 'src\can-t2-departures\write-univers-resource.ps1') -ResourceFile $fontResource -Executable $exe
     [IO.File]::WriteAllLines($response,[string[]]@($arguments | ForEach-Object {'"'+$_+'"'}),[Text.UTF8Encoding]::new($true))
     & $compiler "@$response"
     if($LASTEXITCODE -ne 0){throw "Build failed: $LASTEXITCODE"}
-} finally { Remove-Item -LiteralPath $response -Force }
+} finally { Remove-Item -LiteralPath $response,$fontResource -Force -ErrorAction SilentlyContinue }
 Get-Item -LiteralPath $exe

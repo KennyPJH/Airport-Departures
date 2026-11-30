@@ -140,6 +140,10 @@ namespace PkxDepartures
                 await RefreshAsync();
         }
 
+        private Func<DateTime> integratedClock = null;
+        private Func<CancellationToken, Task<XmnSnapshot>> integratedRead = null;
+        private DateTime SourceTime() { return integratedClock == null ? AirportFeed.BeijingTime() : integratedClock(); }
+
         internal async Task RefreshAsync()
         {
             if (!active || demo || request != null) return;
@@ -147,8 +151,8 @@ namespace PkxDepartures
             request = current;
             try
             {
-                DateTime now = AirportFeed.BeijingTime();
-                XmnSnapshot updated = await feed.ReadAsync(now, current.Token);
+                DateTime now = SourceTime();
+                XmnSnapshot updated = integratedRead == null ? await feed.ReadAsync(now, current.Token) : await integratedRead(current.Token);
                 if (request != current) return;
                 StopTransition();
                 snapshot = updated;
@@ -186,9 +190,9 @@ namespace PkxDepartures
 
         private void UpdateVisibleFlights()
         {
-            DateTime now = demo ? DemoTime : AirportFeed.BeijingTime();
+            DateTime now = demo ? DemoTime : SourceTime();
             visibleFlights = snapshot == null ? new XmnFlight[0] : snapshot.Flights
-                .Where(flight => IsVisible(flight, now, Filter))
+                .Where(flight => integratedRead != null || IsVisible(flight, now, Filter))
                 .OrderBy(flight => flight.ActualDepartureAt ?? flight.PlannedAt ?? DateTime.MaxValue)
                 .ToArray();
             page = Math.Min(page, PageGroups - 1);
@@ -289,7 +293,7 @@ namespace PkxDepartures
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-            var now = demo ? DemoTime : AirportFeed.BeijingTime();
+            var now = demo ? DemoTime : SourceTime();
             if (Portrait)
             {
                 DrawPortrait(g, now);
@@ -357,13 +361,14 @@ namespace PkxDepartures
             if (!statusFill.IsEmpty)
                 FillTile(g, statusFill, Columns[5] + 5, y, Columns[6] - Columns[5] - 10);
             Color statusInk = statusFill.IsEmpty && status.Contains("取消") ? Color.FromArgb(255, 210, 138) : Ink;
-            DrawStatusText(g, english ? EnglishStatus(status) : status, body, statusInk,
+            DrawStatusText(g, english ? flight.IntegratedStatus ?? EnglishStatus(status) : status, body, statusInk,
                 new RectangleF(Columns[5] + 12, y, Columns[6] - Columns[5] - 24, RowHeight), StringAlignment.Center,
                 english ? 1.45f : 0.85f);
         }
 
         private string FlightRoute(XmnFlight flight)
         {
+            if (english && flight.IntegratedEnglish != null) return flight.IntegratedEnglish;
             string destination = Place(flight.Destination, flight.DestinationCode);
             return string.IsNullOrEmpty(flight.Via) ? destination : Place(flight.Via, flight.ViaCode) + " / " + destination;
         }
@@ -384,68 +389,19 @@ namespace PkxDepartures
 
         private void DrawAirline(Graphics g, string airline, int x, int y, int diameter)
         {
-            var icon = AirlineImage(airline);
-            if (icon == null || !HasFullBadge(airline))
+            var shared = AirportBoards.AirlineLogos.Badge(airline);
+            if (shared != null)
             {
-                // Keep the pale backing inside HO's gold rim.
-                float inset = icon != null && airline == "HO" ? diameter * 0.035f : 0f;
-                float backingDiameter = diameter - 2 * inset;
-                using (var disk = new SolidBrush(icon == null ? AirlineBadge : BadgeColor(airline)))
-                    g.FillEllipse(disk, x + inset, y + inset, backingDiameter, backingDiameter);
-            }
-            if (icon == null)
-            {
-                WriteOutline(g, airline, small, Navy, new RectangleF(x, y, diameter, diameter), StringAlignment.Center, minWidthScale: 0.72f);
+                AirportBoards.AirlineLogos.Draw(g, shared, new RectangleF(x, y, diameter, diameter));
                 return;
             }
-            g.DrawImage(icon.Image, icon.Placement(x, y, diameter, BadgeFill(airline)));
-        }
-
-        private static bool HasFullBadge(string airline)
-        {
-            switch (airline)
-            {
-                case "SC": case "GS": case "3U": case "NS":
-                case "NX": case "RY": case "IT": case "SQ": case "MH":
-                    return true;
-                default:
-                    return false;
-            }
-        }
-
-        private static Color BadgeColor(string airline)
-        {
-            switch (airline)
-            {
-                case "CZ": return Color.FromArgb(0, 29, 85);
-                case "CI": return Color.FromArgb(14, 26, 95);
-                case "KN": return Color.FromArgb(14, 33, 109);
-                case "LH": return Color.FromArgb(2, 31, 71);
-                default: return AirlineBadge;
-            }
-        }
-
-        private static float BadgeFill(string airline)
-        {
-            switch (airline)
-            {
-                case "SC": case "GS": case "HO": case "3U": case "NS":
-                case "NX": case "RY": case "IT": case "SQ": case "MH": return 1f;
-                case "EU": return 0.98f;
-                case "FU": case "S7": return 0.99f;
-                case "9H": return 0.94f;
-                case "KE": case "OQ": return 0.92f;
-                case "LH": return 0.89f;
-                case "UO": return 0.86f;
-                case "MF": case "MU": return 0.84f;
-                case "AQ": return 0.83f;
-                case "8L": return 0.82f;
-                case "8G": case "B7": case "BR": case "CZ":
-                case "FM": case "HB": case "PR": case "QF": return 0.80f;
-                case "KN": return 0.78f;
-                case "CX": return 0.75f;
-                default: return 0f;
-            }
+            using (var disk = new SolidBrush(AirlineBadge))
+                g.FillEllipse(disk, x, y, diameter, diameter);
+            var icon = AirlineImage(airline);
+            if (icon != null)
+                g.DrawImage(icon.Image, icon.Placement(x, y, diameter, 0));
+            else
+                WriteOutline(g, airline, small, Navy, new RectangleF(x, y, diameter, diameter), StringAlignment.Center, minWidthScale: 0.72f);
         }
 
         private static Color StatusFill(string status)

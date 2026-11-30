@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace ChnDepartures
 {
-    internal sealed class MainWindow : Form, IMessageFilter
+    internal sealed partial class MainWindow : Form, IMessageFilter
     {
         internal readonly UnifiedFooter Footer = new UnifiedFooter();
         internal readonly Panel Display = new Panel { Dock = DockStyle.Fill, BackColor = Color.Black };
@@ -26,7 +26,7 @@ namespace ChnDepartures
         private bool switching, closing, wasUpdating, saverMode;
         private DateTime requestStarted;
 
-        internal MainWindow(bool testing = false, string initialSelection = "PEK-T3-D")
+        internal MainWindow(bool testing = false, string initialSelection = "PEK-T3-D", bool integrated = false)
         {
             this.testing = testing;
             AutoScaleMode = AutoScaleMode.Dpi;
@@ -41,14 +41,19 @@ namespace ChnDepartures
             Controls.Add(Display);
             Controls.Add(Footer);
             Footer.Options.DropDown = emptyMenu;
-            PopulateAirports(Footer.Airports.DropDownItems);
+            if (integrated) InitializeIntegrated();
+            else PopulateAirports(Footer.Airports.DropDownItems);
             pulse.Tick += (sender, args) => UpdateFooter();
             Shown += (sender, args) =>
             {
-                if (Module == null) SelectFlight(initialSelection);
-                int rightWidth = new ToolStripItem[] { Footer.Airports, Footer.Flights, Footer.Clock, Footer.Options }
-                    .Sum(item => item.GetPreferredSize(Size.Empty).Width + item.Margin.Horizontal);
-                MinimumSize = new Size(Math.Max(720, rightWidth + Footer.Padding.Horizontal + Width - ClientSize.Width + 2), 480);
+                if (integrated) StartIntegrated();
+                else if (Module == null) SelectFlight(initialSelection);
+                if (!saverMode)
+                {
+                    int rightWidth = new ToolStripItem[] { Footer.Airports, Footer.Flights, Footer.Clock, Footer.Options }
+                        .Sum(item => item.GetPreferredSize(Size.Empty).Width + item.Margin.Horizontal);
+                    MinimumSize = new Size(Math.Max(720, rightWidth + Footer.Padding.Horizontal + Width - ClientSize.Width + 2), 480);
+                }
                 pulse.Start();
             };
             Application.AddMessageFilter(this);
@@ -176,24 +181,29 @@ namespace ChnDepartures
 
         internal void UpdateFooter()
         {
+            if (integratedFeeds != null) { UpdateIntegratedFooter(); return; }
             if (closing || Module == null || Airport == null || Selection == null) return;
             Module.StopTestTimers();
             Module.HideOldFooter();
-            ModuleStatus status = Module.Status();
-            if (status.Updating && !wasUpdating) requestStarted = BeijingTime();
-            wasUpdating = status.Updating;
             Footer.Identity.Text = Airport.Identity(Selection);
+            UpdateFooterStatus(Module.Status(), BeijingTime());
+            Footer.Clock.Text = BeijingTime().ToString("HH:mm", CultureInfo.InvariantCulture) + " UTC+8";
+            if (hostPin != null) hostPin.Checked = TopMost;
+            if (hostFull != null) { hostFull.Checked = FullScreen; hostFull.Text = FullScreen ? "退出全屏" : "全屏"; }
+            Footer.ArrangeItems();
+            Footer.AlignTextMargins();
+        }
+
+        private void UpdateFooterStatus(ModuleStatus status, DateTime now)
+        {
+            if (status.Updating && !wasUpdating) requestStarted = now;
+            wasUpdating = status.Updating;
             DateTime? stamp = status.Updated ?? (status.Updating ? (DateTime?)requestStarted : null);
             Footer.UpdateStatus.Text = (status.Updating ? "正在更新 " : "更新 ") +
                 (stamp.HasValue ? stamp.Value.ToString("HH:mm:ss", CultureInfo.InvariantCulture) : "--:--:--");
             Footer.UpdateStatus.ForeColor = status.Failed ? Color.FromArgb(255, 200, 133) : Footer.ForeColor;
             Footer.UpdateStatus.ToolTipText = status.Demo ? "样例数据" : status.Failed ? "本次更新未成功，当前显示上次数据；程序会自动重试。" :
                 status.Updating ? "正在读取机场航班信息" : "上次更新的航班信息";
-            Footer.Clock.Text = BeijingTime().ToString("HH:mm", CultureInfo.InvariantCulture) + " UTC+8";
-            if (hostPin != null) hostPin.Checked = TopMost;
-            if (hostFull != null) { hostFull.Checked = FullScreen; hostFull.Text = FullScreen ? "退出全屏" : "全屏"; }
-            Footer.ArrangeItems();
-            Footer.AlignTextMargins();
         }
 
         internal void ToggleFullScreen()
@@ -230,6 +240,8 @@ namespace ChnDepartures
 
         internal bool RouteKey(Keys keys)
         {
+            if (saverMode) return false;
+            if (integratedFeeds != null) return RouteIntegratedKey(keys);
             if (Module == null) return false;
             switch (keys)
             {
@@ -255,6 +267,15 @@ namespace ChnDepartures
 
         public bool PreFilterMessage(ref Message message)
         {
+            if (saverMode) return false;
+            if (integratedFeeds != null)
+            {
+                if (closing || (!ContainsFocus && !Footer.Options.DropDown.Visible)) return false;
+                var board = integratedFids == null ? Module == null ? null : Module.Board : integratedFids.IntegratedBoard;
+                if (message.Msg == 0x203 && board != null && Control.FromHandle(message.HWnd) == board)
+                { ToggleFullScreen(); return true; }
+                return (message.Msg == 0x100 || message.Msg == 0x104) && RouteKey((Keys)message.WParam.ToInt32() | ModifierKeys);
+            }
             if (saverMode || closing || Module == null || (!ContainsFocus && !Footer.Options.DropDown.Visible)) return false;
             if (message.Msg == 0x203 && Control.FromHandle(message.HWnd) == Module.Board)
             { ToggleFullScreen(); return true; }
@@ -272,6 +293,7 @@ namespace ChnDepartures
             pulse.Stop();
             Application.RemoveMessageFilter(this);
             Footer.Options.DropDown = emptyMenu;
+            CloseIntegrated();
             if (Module != null) { if(saverMode)Module.DisposeForSaver();else Module.Dispose(); Module = null; }
             base.OnFormClosed(e);
         }
@@ -280,6 +302,8 @@ namespace ChnDepartures
         {
             if (disposing)
             {
+                closing = true;
+                CloseIntegrated();
                 Application.RemoveMessageFilter(this);
                 pulse.Dispose();
                 emptyMenu.Dispose();

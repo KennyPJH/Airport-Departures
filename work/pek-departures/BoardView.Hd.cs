@@ -75,12 +75,13 @@ namespace PekDepartures
             DrawText(g, flight.Scheduled.ToString("HH:mm", CultureInfo.InvariantCulture), timeFont, TextColor,
                 new RectangleF(TimeX, y, 105, RowHeight));
             bool native = nativeLanguage && flight.International;
-            string destination = native ? flight.NativeDestination : inEnglish ? flight.EnglishDestination : flight.Destination;
+            string locale = inEnglish ? "en" : "zh";
+            string destination = native ? DestinationNames.NativeDisplay(flight, out locale) :
+                inEnglish ? flight.EnglishDestination : flight.Destination;
             DrawText(g, destination, yahei, TextColor,
                 new RectangleF(DestinationX, y, GateX - DestinationX - 16, RowHeight), scroll: scrollStart);
             DrawCentered(g, flight.Gate, yahei, PaleYellow, new RectangleF(GateX, y, StatusX - GateX - 12, RowHeight));
             string status = inEnglish ? flight.EnglishStatus : flight.Status;
-            string locale = native ? flight.Locale : inEnglish ? "en" : "zh";
             if (native && !string.IsNullOrEmpty(flight.StatusKey))
                 status = DestinationNames.Status(locale, flight.StatusKey);
             var area = new RectangleF(StatusX, y, PanelWidth - StatusX - 28, RowHeight);

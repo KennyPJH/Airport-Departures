@@ -12,7 +12,8 @@ if (-not (Test-Path -LiteralPath $compiler)) {
 }
 
 Add-Type -AssemblyName System.Drawing
-$iconFile = Join-Path $source 'app.ico'
+New-Item -ItemType Directory -Path $destination -Force | Out-Null
+$iconFile = Join-Path $destination 'app.ico'
 $bitmap = [System.Drawing.Bitmap]::new(64, 64)
 $drawing = [System.Drawing.Graphics]::FromImage($bitmap)
 $blue = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(105, 125, 151))
@@ -51,7 +52,6 @@ finally {
     $bitmap.Dispose()
 }
 
-New-Item -ItemType Directory -Path $destination -Force | Out-Null
 $executable = if ($OutputPath) { [IO.Path]::GetFullPath($OutputPath) } else { Join-Path $destination 'PEK-T2-Departures.exe' }
 $framework = Split-Path -Parent $compiler
 $library = Join-Path (Split-Path -Parent $source) 'pkx-departures'
@@ -67,12 +67,15 @@ foreach ($family in @('Arial','Microsoft YaHei')) {
     $font = Join-Path $source "fonts\$family.gz"
     $resources += "/resource:$font,Pek.Font.$family.gz"
 }
-& $compiler /nologo /target:winexe /optimize+ /platform:anycpu /warnaserror+ /codepage:65001 /define:PEK_HD,PEK_RENDER /main:PekT2Departures.Program `
-    "/out:$executable" "/win32manifest:$source\app.manifest" "/win32icon:$iconFile" `
-    "/reference:$framework\System.Net.Http.dll" "/reference:$framework\System.Web.Extensions.dll" "$source\..\shared-departures\FlightDisplayRules.cs" `
-    @resources "$source\..\shared-departures\PekFlightTransport.cs" "$source\Program.cs" "$source\BoardView.cs" "$source\BoardView.Hd.cs" "$source\BoardView.Saver.cs" `
-    "$source\FlightData.cs" "$source\DisplayFonts.cs" "$source\AirportFeed.cs" "$source\GateDistances.cs" "$source\AirlineBadges.cs" `
-    "$source\DestinationNames.cs" "$source\TextLayout.cs"
-if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE." }
+$arguments = @(
+    '/nologo', '/target:winexe', '/optimize+', '/platform:anycpu', '/warnaserror+', '/codepage:65001', '/define:PEK_HD,PEK_RENDER', '/main:PekT2Departures.Program'
+    "/out:$executable", "/win32manifest:$source\app.manifest", "/win32icon:$iconFile"
+    "/reference:$framework\System.Net.Http.dll", "/reference:$framework\System.Web.Extensions.dll", "$source\..\shared-departures\FlightDisplayRules.cs"
+    $resources
+    "$source\..\shared-departures\PekFlightTransport.cs", "$source\Program.cs", "$source\BoardView.cs", "$source\BoardView.Hd.cs", "$source\BoardView.Saver.cs"
+    "$source\FlightData.cs", "$source\DisplayFonts.cs", "$source\AirportFeed.cs", "$source\GateDistances.cs", "$source\AirlineBadges.cs"
+    "$source\DestinationNames.cs", "$source\TextLayout.cs"
+)
+& (Join-Path $shared 'Invoke-CSharpCompiler.ps1') -Compiler $compiler -Destination $destination -Arguments $arguments
 Get-Item -LiteralPath $executable
 

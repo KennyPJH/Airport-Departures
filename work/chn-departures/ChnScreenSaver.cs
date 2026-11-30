@@ -18,7 +18,7 @@ namespace ChnDepartures
             Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
             string[] option=(args.Length==0?"s":args[0]).TrimStart('/','-').Split(':');
             string value=option.Length>1?option[1]:args.Length>1?args[1]:"0";
-            if(option[0].Equals("c",StringComparison.OrdinalIgnoreCase)){MessageBox.Show("按指定顺序循环14项机场/航班类别。每项完成全部分页和语言后切换，厦门横屏，各显示器同步。\n\n请在Windows屏幕保护程序设置中调整等待时间。","Airport-Departures");return;}
+            if(option[0].Equals("c",StringComparison.OrdinalIgnoreCase)){SaverOptions.ShowSettings();return;}
             long number;IntPtr parent=IntPtr.Zero;
             if(option[0].Equals("p",StringComparison.OrdinalIgnoreCase)){if(!long.TryParse(value,out number)||!IsWindow(new IntPtr(number)))return;parent=new IntPtr(number);}
             else if(!option[0].Equals("s",StringComparison.OrdinalIgnoreCase))return;
@@ -37,17 +37,23 @@ namespace ChnDepartures
     }
     internal sealed class SaverSession:ApplicationContext,IMessageFilter
     {
-        readonly MainWindow source;readonly IntPtr parent;
+        private MainWindow source;
+        private readonly IntPtr parent;
+        private readonly bool testing;
+        private readonly SaverProfiles profiles;
+        private readonly Func<SaverTarget[]> detectDisplays;
         readonly Timer timer=new Timer{Interval=33};readonly Stopwatch watch=Stopwatch.StartNew();
         readonly Dictionary<string,SaverSurface> screens=new Dictionary<string,SaverSurface>();
         readonly Point cursor=Cursor.Position;
         Bitmap frame=new Bitmap(1920,1080),outgoing;RoundTracker round=new RoundTracker();
         int selection;long selectedAt,transitionAt=-1000,scanAt;bool stopping;
-        internal SaverSession(IntPtr parent,bool testing=false)
+        internal SaverSession(IntPtr parent, bool testing = false, SaverProfiles profiles = null, Func<SaverTarget[]> detectDisplays = null)
         {
-            this.parent=parent;source=new MainWindow(testing,ChnScreenSaver.Order[0]);source.EnterSaverMode();
-            source.StartPosition=FormStartPosition.Manual;source.Location=new Point(-30000,-30000);source.Opacity=0;
-            source.Show();source.EnterSaverMode();FitScreens();
+            this.parent = parent;
+            this.testing = testing;
+            this.profiles = profiles ?? (testing ? new SaverProfiles() : SaverProfiles.LoadUser());
+            this.detectDisplays = detectDisplays ?? DetectDisplays;
+            FitScreens();
             if(parent==IntPtr.Zero){Cursor.Hide();Application.AddMessageFilter(this);}
             timer.Tick+=(s,e)=>Tick();if(!testing)timer.Start();
         }
@@ -61,6 +67,7 @@ namespace ChnDepartures
         }
         internal void Advance()
         {
+            if (source == null) return;
             foreach(var surface in screens.Values)surface.Outgoing=null;
             if(outgoing!=null)outgoing.Dispose();outgoing=(Bitmap)frame.Clone();
             selection=(selection+1)%ChnScreenSaver.Order.Length;source.SelectFlight(ChnScreenSaver.Order[selection]);
@@ -79,6 +86,7 @@ namespace ChnDepartures
             if(parent!=IntPtr.Zero&&!IsWindow(parent)){ExitThread();return;}
             if(parent==IntPtr.Zero&&(Math.Abs(Cursor.Position.X-cursor.X)>6||Math.Abs(Cursor.Position.Y-cursor.Y)>6)){ExitThread();return;}
             if(now-scanAt>=1000){FitScreens();scanAt=now;}
+            if (source == null) return;
             string state=source.Module==null?null:State(source.Module,source.Selection);
             if(round.Observe(state)||(state==null&&now-selectedAt>45000))Advance();
             if(source.Module!=null)
@@ -90,25 +98,102 @@ namespace ChnDepartures
                 }
             float progress=Math.Min(1,(watch.ElapsedMilliseconds-transitionAt)/650f);
             if(progress>=1&&outgoing!=null){foreach(var surface in screens.Values)surface.Outgoing=null;outgoing.Dispose();outgoing=null;}
-            foreach(var screen in screens.Values){screen.Frame=frame;screen.Outgoing=outgoing;screen.Progress=progress;screen.Invalidate();}
+            foreach (var screen in screens.Values.Where(screen => screen.CustomDisplay == null))
+            {
+                screen.Frame = frame;
+                screen.Outgoing = outgoing;
+                screen.Progress = progress;
+                screen.Invalidate();
+            }
         }
-        void FitScreens()
+
+        private SaverTarget[] DetectDisplays()
         {
-            if(parent!=IntPtr.Zero){SaverSurface p;if(!screens.TryGetValue("preview",out p)){p=new SaverSurface(parent);screens.Add("preview",p);p.Show();}NativeRect r;GetClientRect(parent,out r);p.Bounds=Rectangle.FromLTRB(r.Left,r.Top,r.Right,r.Bottom);return;}
-            var names=new HashSet<string>(Screen.AllScreens.Select(s=>s.DeviceName));
-            foreach(string key in screens.Keys.ToArray())if(!names.Contains(key)){screens[key].Dispose();screens.Remove(key);}
-            foreach(Screen screen in Screen.AllScreens){SaverSurface p;if(!screens.TryGetValue(screen.DeviceName,out p)){p=new SaverSurface(IntPtr.Zero);screens.Add(screen.DeviceName,p);p.Bounds=screen.Bounds;p.Show();}if(p.Bounds!=screen.Bounds)p.Bounds=screen.Bounds;}
+            if (parent == IntPtr.Zero)
+                return Screen.AllScreens.Select(screen => new SaverTarget(screen.DeviceName, screen.Bounds, IntPtr.Zero)).ToArray();
+            NativeRect rectangle;
+            if (!GetClientRect(parent, out rectangle)) return new SaverTarget[0];
+            var screenId = Screen.PrimaryScreen.DeviceName;
+            return new[] { new SaverTarget(screenId, Rectangle.FromLTRB(rectangle.Left, rectangle.Top, rectangle.Right, rectangle.Bottom), parent) };
         }
+
+        internal void FitScreens()
+        {
+            var displays = detectDisplays();
+            var names = new HashSet<string>(displays.Select(display => display.Device), StringComparer.OrdinalIgnoreCase);
+            foreach (string key in screens.Keys.ToArray())
+                if (!names.Contains(key)) { screens[key].Dispose(); screens.Remove(key); }
+            foreach (var display in displays)
+            {
+                SaverSurface surface;
+                if (!screens.TryGetValue(display.Device, out surface))
+                {
+                    surface = new SaverSurface(display.Parent) { Bounds = display.Bounds };
+                    screens.Add(display.Device, surface);
+                    surface.Show();
+                    var profile = profiles.Get(display.Device);
+                    if (profile != null) surface.ShowProfile(profile, testing);
+                }
+                if (surface.Bounds != display.Bounds) surface.Bounds = display.Bounds;
+            }
+            if (screens.Values.Any(screen => screen.CustomDisplay == null))
+            {
+                if (source == null) StartRotation();
+            }
+            else StopRotation();
+        }
+
+        private void StartRotation()
+        {
+            selection = 0;
+            selectedAt = watch.ElapsedMilliseconds;
+            transitionAt = selectedAt - 1000;
+            round = new RoundTracker();
+            source = new MainWindow(testing, ChnScreenSaver.Order[0]);
+            source.EnterSaverMode();
+            source.StartPosition = FormStartPosition.Manual;
+            source.Location = new Point(-30000, -30000);
+            source.Opacity = 0;
+            source.Show();
+            source.EnterSaverMode();
+        }
+
+        private void StopRotation()
+        {
+            if (source == null) return;
+            source.Close();
+            source.Dispose();
+            source = null;
+            if (outgoing != null) { outgoing.Dispose(); outgoing = null; }
+        }
+
         public bool PreFilterMessage(ref Message m){if(m.Msg==0x100||m.Msg==0x104||m.Msg==0x201||m.Msg==0x204||m.Msg==0x207||m.Msg==0x20A||m.Msg==0x20B||m.Msg==0x20E){ExitThread();return true;}return false;}
-        protected override void ExitThreadCore(){if(stopping)return;stopping=true;timer.Stop();Application.RemoveMessageFilter(this);if(parent==IntPtr.Zero)Cursor.Show();foreach(var s in screens.Values)s.Dispose();screens.Clear();source.Close();source.Dispose();timer.Dispose();frame.Dispose();if(outgoing!=null)outgoing.Dispose();base.ExitThreadCore();}
+        protected override void ExitThreadCore(){if(stopping)return;stopping=true;timer.Stop();Application.RemoveMessageFilter(this);if(parent==IntPtr.Zero)Cursor.Show();foreach(var s in screens.Values)s.Dispose();screens.Clear();StopRotation();timer.Dispose();frame.Dispose();base.ExitThreadCore();}
         [StructLayout(LayoutKind.Sequential)]struct NativeRect{internal int Left,Top,Right,Bottom;}
         [DllImport("user32.dll")]static extern bool GetClientRect(IntPtr hwnd,out NativeRect r);
         [DllImport("user32.dll")]static extern bool IsWindow(IntPtr hwnd);
     }
+    internal sealed class SaverTarget
+    {
+        internal readonly string Device;
+        internal readonly Rectangle Bounds;
+        internal readonly IntPtr Parent;
+
+        internal SaverTarget(string device, Rectangle bounds, IntPtr parent)
+        { Device = device; Bounds = bounds; Parent = parent; }
+    }
     internal sealed class SaverSurface:Form
     {
         readonly IntPtr parent;internal Bitmap Frame,Outgoing;internal float Progress;
+        internal MainWindow CustomDisplay { get; private set; }
         internal SaverSurface(IntPtr parent){this.parent=parent;FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;AutoScaleMode=AutoScaleMode.None;DoubleBuffered=true;BackColor=Color.Black;if(parent==IntPtr.Zero)TopMost=true;else TopLevel=false;}
+        internal void ShowProfile(SaverProfile profile, bool testing)
+        {
+            CustomDisplay = new MainWindow(testing: testing, integrated: true);
+            CustomDisplay.SetSaverProfile(profile);
+            Controls.Add(CustomDisplay);
+            CustomDisplay.Show();
+        }
         protected override bool ShowWithoutActivation{get{return true;}}
         protected override CreateParams CreateParams{get{var p=base.CreateParams;if(parent!=IntPtr.Zero){p.Parent=parent;p.Style=(p.Style&~unchecked((int)0x80000000))|0x40000000;}return p;}}
         internal static Rectangle Fit(Size area,Size image){float scale=Math.Min(area.Width/(float)image.Width,area.Height/(float)image.Height);int w=(int)Math.Round(image.Width*scale),h=(int)Math.Round(image.Height*scale);return new Rectangle((area.Width-w)/2,(area.Height-h)/2,w,h);}

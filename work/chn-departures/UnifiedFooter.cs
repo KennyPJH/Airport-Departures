@@ -9,8 +9,12 @@ namespace ChnDepartures
     {
         internal readonly ToolStripStatusLabel Identity = new ToolStripStatusLabel { AutoSize = false, Anchor = AnchorStyles.Top | AnchorStyles.Left, TextAlign = ContentAlignment.MiddleLeft };
         internal readonly ToolStripStatusLabel UpdateStatus = new ToolStripStatusLabel { Anchor = AnchorStyles.Top | AnchorStyles.Left };
+        internal readonly ToolStripDropDownButton Styles = new ToolStripDropDownButton("UI 版式");
         internal readonly ToolStripDropDownButton Airports = new ToolStripDropDownButton("选择机场");
         internal readonly ToolStripDropDownButton Flights = new ToolStripDropDownButton("选择航站楼/航班");
+        internal readonly ToolStripDropDownButton Categories = new ToolStripDropDownButton("航班类别");
+        internal readonly ToolStripDropDownButton TimeWindow = new ToolStripDropDownButton("时间窗");
+        internal readonly ToolStripDropDownButton Layouts = new ToolStripDropDownButton("屏幕布局");
         internal readonly ToolStripStatusLabel Clock = new ToolStripStatusLabel();
         internal readonly ToolStripDropDownButton Options = new ToolStripDropDownButton("选项");
         private readonly ToolStripStatusLabel spacer = new ToolStripStatusLabel { AutoSize = false, Margin = Padding.Empty, Anchor = AnchorStyles.Top | AnchorStyles.Left };
@@ -32,11 +36,37 @@ namespace ChnDepartures
             foreach (var button in new[] { Airports, Flights, Options })
             {
                 button.DropDownDirection = ToolStripDropDownDirection.AboveLeft;
-                button.DropDown.Font = Font;
             }
             Layout += (sender, args) => ArrangeItems();
             SizeChanged += (sender, args) => ArrangeItems();
             foreach (ToolStripItem item in Items) item.TextChanged += (sender, args) => ArrangeItems();
+        }
+
+        internal void AddIntegratedSelectors(Font menuFont)
+        {
+            Items.Insert(Items.IndexOf(Airports), Styles);
+            int next = Items.IndexOf(Flights) + 1;
+            Items.Insert(next, Categories);
+            Items.Insert(next + 1, TimeWindow);
+            Items.Insert(next + 2, Layouts);
+            foreach (var selector in new[] { Styles, Airports, Flights, Categories, TimeWindow, Layouts })
+            {
+                selector.DropDownDirection = ToolStripDropDownDirection.AboveLeft;
+                selector.DropDown.Font = menuFont;
+            }
+            ArrangeItems();
+        }
+
+        internal static void ApplyMenuFont(ToolStripItemCollection items, Font font)
+        {
+            foreach (ToolStripItem item in items)
+            {
+                item.Font = font;
+                var submenu = item as ToolStripMenuItem;
+                if (submenu == null || !submenu.HasDropDownItems) continue;
+                submenu.DropDown.Font = font;
+                ApplyMenuFont(submenu.DropDownItems, font);
+            }
         }
 
         internal void ArrangeItems()
@@ -47,8 +77,8 @@ namespace ChnDepartures
             try
             {
                 int available = Math.Max(1, ClientSize.Width - Padding.Horizontal);
-                ToolStripItem[] right = { Airports, Flights, Clock, Options };
-                int rightWidth = right.Sum(item => item.GetPreferredSize(Size.Empty).Width + item.Margin.Horizontal);
+                int rightWidth = Items.Cast<ToolStripItem>().Skip(Items.IndexOf(spacer) + 1)
+                    .Sum(item => item.GetPreferredSize(Size.Empty).Width + item.Margin.Horizontal);
                 int titleWidth = TextRenderer.MeasureText(Identity.Text, Font).Width + 8;
                 int updateWidth = UpdateStatus.GetPreferredSize(Size.Empty).Width + UpdateStatus.Margin.Horizontal;
                 stacked = titleWidth + updateWidth + rightWidth + 12 > available;

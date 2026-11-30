@@ -4,9 +4,7 @@
 
 **Airport-Departures** 是一款面向航空爱好者的 Windows 航班显示程序，参考不同机场的实际航显样式，将多个机场的界面和航班查询功能整合到同一个应用中。可以作为桌面窗口使用，也可以全屏展示，或用作自动轮播的 Windows 屏幕保护程序。
 
-项目保留各机场自己的排版、配色、字体与显示规则，通过统一的机场选择、航站楼选择和设置菜单进行操作。当前版本为 **1.0.6**。
-
-本版从 CHN-Departures 更名为 Airport-Departures，并补齐广州白云 T3 斯里兰卡航空（UL）标志；整合版与轮播屏保同步更新。
+**1.1** 合入 FIDS Desktop 的厦门高崎、法兰克福 T1 和大阪伊丹版式。统一窗口可分别选择 UI 版式、机场数据源、航站楼、航班类别、时间窗和屏幕布局。屏保保留原版 14 项轮播，并支持按显示器设置独立航显。
 
 > 本项目是个人开发的非官方应用，与所展示的机场及航空公司没有隶属关系。航班数据取自各模块现有的公开查询渠道；数据更新、字段完整性及可用性取决于上游服务。实际乘机请以机场和航空公司的信息为准。
 
@@ -19,8 +17,11 @@
 | 广州白云 CAN | T2 国内、T2 国际/港澳台、T3 国内、T3 国际/港澳台 |
 | 厦门高崎 XMN | T3 国内、T3 国际/港澳台、T4 国内 |
 | 香港 HKG | 离港航班 |
+| 法兰克福 FRA | 全部（含铁路联运）、T1、T3 |
+| 东京羽田 HND | 全部、国内、国际 |
+| 大阪伊丹 ITM | 全部 |
 
-当前共包含 **5 个机场、7 个显示模块、14 项航班类别**。
+整合版提供 9 种 UI 版式。厦门高崎采用 FIDS 版式，广州白云 T2、T3 采用原版版式。法兰克福 T1 和伊丹是机械翻页版式。
 
 ## 主要功能
 
@@ -30,18 +31,20 @@
 - **语言切换**：支持中英文轮换；部分国际/港澳台模块还支持目的地当地语言。可按 `E` 手动切换。
 - **动画与滚动**：支持翻页、语言切换、共享代码切换和超长文字滚动，具体方式保留各机场的显示规则。
 - **显示布局**：支持全屏及模块提供的分屏设置。
-- **统一底栏**：集中选择机场、航站楼和航班类别，显示更新时间及北京时间。
-- **Windows 屏保**：自动轮播全部 14 项，各显示器同步显示，并按各屏尺寸等比缩放。
+- **统一底栏**：集中选择版式、机场、航站楼、航班类别、时间窗和布局，显示更新时间及数据源当地时间。
+- **Windows 屏保**：可按显示器选择同步轮播 14 项，或使用独立航显配置。
 
 ## 下载与运行
 
-只想使用程序，请打开本仓库的 **Releases** 页面，下载 `Airport-Departures-Windows-1.0.6.zip`，解压到一个固定目录。
+1.1 的 Windows 包文件名为 `Airport-Departures-Windows-1.1.0.zip`。可使用 Windows 包或按下文从源码构建。
 
 1. 双击 `run.cmd` 启动整合版 EXE。
-2. 在底栏选择机场和航班类别；点击“选项”调整显示设置。
+2. 从底栏或右键菜单选择 UI 版式、机场数据源、航站楼、航班类别、时间窗和屏幕布局。切换版式会带入对应的默认机场和航站楼，之后可以单独改选。
 3. 使用 `F11` 或双击大屏进入全屏，按 `Esc` 退出全屏。
 
-程序适用于 **Windows 10/11、.NET Framework 4.8**，实时航班查询需要联网。发布包内已嵌入当前程序使用的显示模块、字体和图标。
+桌面和独立屏保均可选「24 小时」，按当前时间向后滚动，跨午夜时显示数据源已公布的次日航班。
+
+程序适用于 **Windows 10/11、.NET Framework 4.8**，实时航班查询需要联网。显示模块、图标及所用字体已嵌入 EXE 和 SCR，包括厦门使用的 Roboto Black 和法兰克福 T1 使用的 Univers LT Std 57 Condensed。
 
 ### 常用快捷键
 
@@ -50,7 +53,7 @@
 | `E` | 切换语言 |
 | `F5` | 立即刷新航班 |
 | `F6` / `F7` | 选择国内 / 国际及港澳台类别，按当前机场支持情况生效 |
-| `F9` | 切换到下一个机场 |
+| `F9` | 切换到下一个 UI 版式并加载对应的默认机场和航站楼 |
 | `←` / `→`、`PageUp` / `PageDown` | 翻页 |
 | `Space` | 暂停或恢复自动翻页 |
 | `Ctrl + 1～4` | 调整当前模块支持的并排屏数 |
@@ -59,17 +62,20 @@
 
 ## 屏幕保护程序
 
-发布包同时提供 `Airport-Departures.scr`。
+源码构建同时生成 `Airport-Departures.scr`。
 
 - 双击 `preview-saver.cmd` 试运行，移动鼠标或按键退出。
 - 双击 `install-saver.cmd` 打开 Windows 屏保设置，选择屏保、设置等待时间并应用。
+- 点击 Windows 屏保设置中的「设置」，按显示器标签选择「原版 14 项轮播」或「独立航显」。独立航显可分别设置 UI 版式、机场数据源、航站楼、时间窗及屏幕布局。
 - 安装后请保留文件所在目录，避免移动或删除已选中的 SCR。
 
-屏保按以下顺序循环：
+选择轮播的显示器同步按以下顺序循环：
 
 **首都 T3 国内 → T3 国际/港澳台 → T2 国内 → T2 国际/港澳台 → 大兴国内 → 大兴国际/港澳台 → 白云 T2 国内 → T2 国际/港澳台 → T3 国内 → T3 国际/港澳台 → 高崎 T3 国内 → T3 国际/港澳台 → T4 国内 → 香港。**
 
 每一项完成当前全部分页和语言后，再通过向上滚动动画切换到下一项。厦门默认横屏；无可显示航班或持续读取失败时，等待 45 秒后跳到下一项。
+
+独立航显的显示器持续使用自己的配置，可与轮播显示器同时运行。新增显示器默认使用原版轮播。Windows 设置内的小预览使用主屏配置。
 
 ## 从源码编译
 
@@ -93,6 +99,27 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 -Check
 
 构建使用 Windows PowerShell 与 .NET Framework C# 编译器，不需要安装 NuGet 依赖或 Visual Studio。请先确保 .NET Framework 4.8 可用。
 
+### 航司 Logo 图鉴
+
+在浏览器打开 [航司 Logo 图鉴](docs/airline-logo-catalog.html)，可按航司代码、名称、浦东客运范围和联盟筛选。厦门版式使用共享圆徽章。图鉴还提供共享方标，以及由伊丹版式实际绘制的专用矩形标牌。
+
+[Logo 清晰度检查](docs/airline-logo-quality.md)记录已修正的裁切、原图来源和仍受位图分辨率限制的条目。
+
+伊丹专用标牌沿用 FIDS Desktop 的 [原始成品](fids-desktop/src/can-t2-departures/itami-assets/plates/)，包括 HD 的通栏蓝黄底、7G 的黑底白标。新增标牌使用航司的完整标志或已发布字标，保留素材比例。修改时在 [素材来源表](fids-desktop/src/can-t2-departures/itami-assets/sources.tsv) 记录原图出处，运行 `draw_plates.py 航司代码` 更新成品。共享资源的目录和选取顺序见 [资源清单脚本](work/chn-departures/airline-resources.ps1)。
+
+[浦东客运核对表](docs/pvg-airline-coverage.tsv) 以 2026-11-30 上海机场官网的浦东 T1/T2 客运名录为主。TransNusa 有万鸦老至浦东的公开航线记录，独立标注。Parata Air 的浦东出发航班计划于 2026-12-22 起运营。该表按客运航司核对，季节班次与实际执行以航班时刻为准。[上海机场名录](https://www.shanghaiairport.com/airlines/) · [TransNusa 航线披露](https://www.hkexnews.hk/listedco/listconews/sehk/2025/0827/2025082700395.pdf) · [Parata Air 时刻](https://www.flightsfrom.com/PVG-YNY)
+
+[联盟核对表](docs/alliance-airline-coverage.tsv) 记录同日的 26 家星空联盟正式成员、18 家天合联盟正式成员和 16 个寰宇一家在运营品牌（Alaska 与 Hawaiian 分列）。另记录资料中已列出的合作伙伴、暂停和待加入状态。韩亚在核对日仍属星空联盟，计划自 2026-12-17 起退出。[星空联盟成员](https://www.aircanada.com/us/en/aco/home/book/routes-and-partners/star-alliance-and-other-airline-partners/star-alliance.html) · [天合联盟成员](https://www.flysas.com/gb-en/about-us/skyteam) · [寰宇一家成员](https://www.oneworld.com/members) · [韩亚退出公告](https://newsroom.lufthansagroup.com/en/asiana-airlines-to-exit-star-alliance/)
+
+更新素材后，从仓库根目录重新生成并更新图鉴：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 -Check
+if ($LASTEXITCODE -eq 0) {
+    Copy-Item .\outputs\airport-departures\validation\airline-logo-catalog.html .\docs\airline-logo-catalog.html
+}
+```
+
 ### 代码结构
 
 | 目录 | 内容 |
@@ -108,6 +135,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 -Check
 | `work/shared-departures/` | 共用传输、显示规则、多语言和状态字典 |
 
 整合版在编译时嵌入各机场模块。修改某个机场后，应重新运行根目录的 `build.cmd`，让改动进入整合版 EXE 和 SCR。`modules.tsv` 记录实际嵌入模块的版本与校验值。
+
+统一桌面版直接编译 [fids-desktop/](fids-desktop/README.txt) 的绘图代码和读取逻辑。切换版式时载入该版式的默认机场和航站楼，保留已选时间窗。新选版式不支持当前布局时，临时使用该版式的默认布局，切回时恢复。
+
+法兰克福 T1 的翻牌从程序内嵌资源加载 `UniversLTStd-Cn.otf`。源码构建使用项目字体目录里的 OTF，无需在 Windows 安装字体。
 
 更多细节见 [代码索引](SOURCE-MAP.txt)、[数据源说明](DATA-SOURCES.txt) 和 [第三方资源说明](THIRD-PARTY-NOTICES.txt)。
 

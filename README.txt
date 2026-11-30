@@ -1,13 +1,14 @@
-Airport-Departures 整合版完整源码包 1.0.6
+Airport-Departures 整合版完整源码包 1.1.0
 打包日期：2026-11-30
 
 一、直接运行
 在Windows 10/11中解压整个文件夹，双击 run.cmd，或运行 bin\Airport-Departures.exe。
-需要 .NET Framework 4.8。程序已嵌入所用显示模块、字体和图标，不需要复制其他独立版程序。
+需要 .NET Framework 4.8。程序已嵌入所用显示模块、字体和图标，包括厦门 Roboto Black 和法兰克福 T1 Univers LT Std 57 Condensed。
 实时航班需要联网；机场服务暂时不可用时会显示更新/离线信息。
 
 二、包含的内容
-5个机场、7个完整显示模块：HKG、PEK T2、PEK T3、PKX、CAN T2、CAN T3、XMN。
+原有5个机场、7个显示模块：HKG、PEK T2、PEK T3、PKX、CAN T2、CAN T3、XMN。
+统一桌面版采用 FIDS 厦门版式及法兰克福 T1、伊丹机械翻页版式，广州沿用原版。机场数据源、航站楼、航班类别、时间窗和屏幕布局可独立选择。
 包含全部界面、布局、菜单、快捷键、动画、数据请求、解析、筛选、分页、翻译和缓存实现。
 包含原有字体、航司/联盟标志、机场图片、目的地及状态字典。
 不包含上海机场研究代码；SHA/PVG还不是整合版中的已完成模块。
@@ -17,7 +18,7 @@ Airport-Departures 整合版完整源码包 1.0.6
 关闭正在运行的本目录程序，双击 build.cmd。
 脚本使用Windows自带的Windows PowerShell与 .NET Framework C#编译器，无需NuGet包或Visual Studio。
 如果缺少 .NET Framework 4.8，应先安装运行环境。
-成功后输出 outputs\airport-departures\Airport-Departures.exe；run.cmd将优先打开这个重新编译的文件。
+构建将桌面 EXE 和屏保 SCR 输出到 outputs\airport-departures\。run.cmd 优先打开重新编译的 EXE。
 也可在Windows PowerShell中运行：
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1
 
@@ -44,7 +45,7 @@ work\shared-departures：首都机场传输层、共同筛选规则、语言/状
 新增机场时需要同时扩展主窗口机场目录、适配层、嵌入模块表和 build-all.ps1。
 
 五、版本与许可证
-本包主程序版本1.0.6；沿用现有界面，纳入大兴1.5.4的动画缓存优化。
+本包主程序版本 1.1.0，包含 FIDS 版式、共享航司 Logo 图鉴与按显示器独立设置的屏保功能。
 根目录暂不指定统一开源许可证；是否采用GPL及具体版本留待作者发布时决定。
 源码可供查看和本地修改运行，收到源码不等于已获得不限范围的公开再分发授权。
 已有上游许可保留在 licenses，字体、标志、图片、字典及机场数据的说明见 THIRD-PARTY-NOTICES.txt。
@@ -57,7 +58,7 @@ bin\Airport-Departures.scr 为单独的Windows屏幕保护程序。
 默认完成当前类别的全部分页及语言后，再向上滚动切换下一类别。
 顺序：首都T3国内、T3国际、T2国内、T2国际，大兴国内、国际，白云T2国内、国际、T3国内、国际，高崎T3国内、国际、T4国内，香港。
 厦门横屏；首都T2固定2×2，其余默认3屏。无数据或持续离线时等待45秒后跳到下一项。
-所有显示器同步显示相同内容，按各屏尺寸等比缩放并保留黑边；支持运行时插拔显示器。
+采用轮播的显示器同步显示，按各屏尺寸等比缩放并保留黑边。通过屏保设置可逐显示器选择独立航显，并设置版式、数据源、航站楼、时间窗及布局。支持运行时插拔显示器。
 鼠标移动、按键或单击退出屏保。支持 /s、/c、/p 参数。
 可双击 preview-saver.cmd 全屏试运行，移动鼠标退出。
 一键编译会同时生成 outputs\airport-departures\Airport-Departures.exe 和 Airport-Departures.scr。

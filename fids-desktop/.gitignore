@@ -1,0 +1,8 @@
+bin/
+test-results/
+/local-fonts/
+*.user
+*.suo
+.vs/
+destination-cache.json
+*.tmp

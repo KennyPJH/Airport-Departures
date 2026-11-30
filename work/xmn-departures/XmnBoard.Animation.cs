@@ -76,7 +76,7 @@ namespace PkxDepartures
         }
         private Bitmap BackgroundLayer()
         {
-            DateTime now = demo ? DemoTime : AirportFeed.BeijingTime();
+            DateTime now = demo ? DemoTime : SourceTime();
             string key = string.Join("|", ClientSize, Portrait, Panels, page, PageCount, english, failed, visibleFlights.Length,
                 snapshot == null, now.ToString("yyyy-MM-dd HH:mm"), SourceLabel(now), IsStale(now));
             if (backgroundLayer != null && backgroundKey == key) return backgroundLayer;

@@ -20,6 +20,7 @@ $arguments += "/resource:$source\xmn-assets\airport.png,Xmn.Airport.png"
 $arguments += "/resource:$source\xmn-assets\aero-dili.png,Xmn.AeroDili.png"
 $arguments += "/resource:$source\xmn-assets\batik-air-malaysia.png,Xmn.Airline.OD.png"
 foreach ($name in @('Program.cs', 'Support.cs', 'DisplayFonts.cs', 'XmnBoard.cs', 'XmnBoard.Portrait.cs', 'XmnBoard.Animation.cs', 'XmnBoard.Status.cs', 'XmnFeed.cs', 'AirlineArtwork.cs')) { $arguments += (Join-Path $source $name) }
+$arguments += (Join-Path $root 'fids-desktop\src\shared-departures\AirlineLogos.cs')
 if ($Check) { $arguments += (Join-Path $source 'XmnChecks.cs'); $arguments += (Join-Path $source 'XmnStatusChecks.cs') }
 $responsePath = Join-Path $destination ([guid]::NewGuid().ToString('N') + '.rsp')
 try {

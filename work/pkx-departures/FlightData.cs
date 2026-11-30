@@ -103,13 +103,20 @@ namespace PkxDepartures
             return DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8)).DateTime;
         }
 
-        public async Task<List<Departure>> ReadAsync(CancellationToken cancellation)
+        public Task<List<Departure>> ReadAsync(CancellationToken cancellation)
+        {
+            return ReadForWindowAsync(0, cancellation);
+        }
+
+        internal async Task<List<Departure>> ReadForWindowAsync(int hours, CancellationToken cancellation)
         {
             DateTime now = BeijingTime();
             var today = ReadDayAsync(now.Date, cancellation);
             var adjacent = TryReadDayAsync(now.Date.AddDays(now.Hour < 3 ? -1 : 1), cancellation);
+            var tomorrow = hours == 24 && now.Hour < 3 ? TryReadDayAsync(now.Date.AddDays(1), cancellation) : null;
             var rows = await today.ConfigureAwait(false);
             rows.AddRange(await adjacent.ConfigureAwait(false));
+            if (tomorrow != null) rows.AddRange(await tomorrow.ConfigureAwait(false));
             return rows.GroupBy(row => new { row.Scheduled, Number = row.Codes[0].Number, row.Destination, row.International })
                 .Select(group => group.First()).OrderBy(row => row.Scheduled).ToList();
         }
@@ -343,7 +350,7 @@ namespace PkxDepartures
         public const int RowsPerPage = 21;
 
         public static List<List<BoardRow>> Pages(IEnumerable<Departure> departures, DateTime now, int panels, bool international,
-            int rowsPerPanel = RowsPerPage, int? lastPanelRows = null)
+            int rowsPerPanel = RowsPerPage, int? lastPanelRows = null, bool prefiltered = false)
         {
             var pages = new List<List<BoardRow>>();
             List<BoardRow> page = null;
@@ -357,7 +364,7 @@ namespace PkxDepartures
                 bool dateChanged = flight.Scheduled.Date != date;
                 bool hasDelayReason = flight.DelayReason.Length > 0;
                 int rows = (hasDelayReason ? 2 : 1) + (dateChanged ? 1 : 0);
-                if (flight.Scheduled > now.AddHours(6) && pages.Count >= panels &&
+                if (!prefiltered && flight.Scheduled > now.AddHours(6) && pages.Count >= panels &&
                     (pages.Count > panels || page.Count + rows > capacity))
                     break;
                 if (page == null || page.Count + rows > capacity)
