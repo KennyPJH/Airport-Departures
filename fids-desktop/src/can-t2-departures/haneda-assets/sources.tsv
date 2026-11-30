@@ -1,5 +1,5 @@
 IATA	URL
-3U	https://tokyo-haneda.com/site_resource/flight/img/logo/CSC.png
+3U	../itami-assets/artwork/3U.png (Haneda composition)
 6E	https://tokyo-haneda.com/site_resource/flight/img/logo/IGO.png
 6J	https://tokyo-haneda.com/site_resource/flight/img/logo/SNJ.png
 7G	https://tokyo-haneda.com/site_resource/flight/img/logo/SFJ.png
@@ -27,7 +27,7 @@ FM	https://tokyo-haneda.com/site_resource/flight/img/logo/CSH.png
 GA	https://tokyo-haneda.com/site_resource/flight/img/logo/GIA.png
 HD	https://tokyo-haneda.com/site_resource/flight/img/logo/ADO.png
 HO	https://tokyo-haneda.com/site_resource/flight/img/logo/DKH.png
-IB	https://tokyo-haneda.com/site_resource/flight/img/logo/IBE.png
+IB	../itami-assets/artwork/IB.png (Haneda composition)
 IT	https://tokyo-haneda.com/site_resource/flight/img/logo/TTW.png
 JL	../itami-assets/artwork/JL.png (Haneda composition)
 KC	https://tokyo-haneda.com/site_resource/flight/img/logo/KZR.png
@@ -38,11 +38,11 @@ LH	https://tokyo-haneda.com/site_resource/flight/img/logo/DLH.png
 LY	https://tokyo-haneda.com/site_resource/flight/img/logo/ELY.png
 MH	https://tokyo-haneda.com/site_resource/flight/img/logo/MAS.png
 MM	https://tokyo-haneda.com/site_resource/flight/img/logo/APJ.png
-MS	https://tokyo-haneda.com/site_resource/flight/img/logo/MSR.png
+MS	../itami-assets/artwork/MS.png (Haneda composition)
 MU	https://tokyo-haneda.com/site_resource/flight/img/logo/CES.png
 NH	https://tokyo-haneda.com/site_resource/flight/img/logo/ANA.png
 NZ	https://tokyo-haneda.com/site_resource/flight/img/logo/ANZ.png
-OS	https://tokyo-haneda.com/site_resource/flight/img/logo/AUA.png
+OS	../itami-assets/artwork/OS.png (Haneda composition)
 OZ	https://tokyo-haneda.com/site_resource/flight/img/logo/AAR.png
 PG	https://tokyo-haneda.com/site_resource/flight/img/logo/BKP.png
 PR	https://tokyo-haneda.com/site_resource/flight/img/logo/PAL.png
@@ -60,5 +60,5 @@ UO	https://tokyo-haneda.com/site_resource/flight/img/logo/HKE.png
 VA	https://tokyo-haneda.com/site_resource/flight/img/logo/VOZ.png
 VJ	https://tokyo-haneda.com/site_resource/flight/img/logo/VJC.png
 VN	https://tokyo-haneda.com/site_resource/flight/img/logo/HVN.png
-VS	https://tokyo-haneda.com/site_resource/flight/img/logo/VIR.png
-ZH	https://tokyo-haneda.com/site_resource/flight/img/logo/CSZ.png
+VS	../itami-assets/artwork/VS.png (Haneda composition)
+ZH	../itami-assets/artwork/ZH.png (Haneda composition)
