@@ -103,7 +103,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 -Check
 
 ### 航司 Logo 图鉴
 
-在浏览器打开 [航司 Logo 图鉴](docs/airline-logo-catalog.html)，可按航司代码、名称、浦东客运范围、香港航站楼和联盟筛选。厦门版式使用共享圆徽章。图鉴还提供共享方标，以及由伊丹版式实际绘制的专用矩形标牌。
+在浏览器打开 [航司 Logo 图鉴](docs/airline-logo-catalog.html)，可按航司代码、名称、机场客运和联盟筛选。机场客运包括浦东、香港、法兰克福、羽田、北京首都 T2／T3、大兴、广州白云 T2／T3 和厦门高崎。图鉴提供共享圆徽章、共享方标，并按大屏基准尺寸并排展示伊丹长标（176 × 38）和羽田短标（52 × 26）。
+
+2026 年 12 月 1 日核对法兰克福机场英、德文旅客航司名录，共 91 个条目。HiSky 和 easyJet 各匹配两个航班代码，图鉴按代码展示。名录也收录已公布开航日期的航司。[法兰克福机场官网](https://www.frankfurt-airport.com/en/flights-and-transfer/airlines-a-to-z.html) · [逐家核对表](docs/fra-airline-coverage.tsv)
 
 [Logo 清晰度检查](docs/airline-logo-quality.md)记录已修正的裁切、原图来源和仍受位图分辨率限制的条目。
 
@@ -112,6 +114,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 -Check
 [浦东客运核对表](docs/pvg-airline-coverage.tsv) 以 2026-11-30 上海机场官网的浦东 T1/T2 客运名录为主。TransNusa 有万鸦老至浦东的公开航线记录，独立标注。Parata Air 的浦东出发航班计划于 2026-12-22 起运营。该表按客运航司核对，季节班次与实际执行以航班时刻为准。[上海机场名录](https://www.shanghaiairport.com/airlines/) · [TransNusa 航线披露](https://www.hkexnews.hk/listedco/listconews/sehk/2025/0827/2025082700395.pdf) · [Parata Air 时刻](https://www.flightsfrom.com/PVG-YNY)
 
 [香港客运核对表](docs/hkg-airline-coverage.tsv) 记录 2026-12-01 香港机场官网客运名录的 95 个航司代码，每个代码均有圆徽、方标和伊丹横向标牌。实际执飞以航班时刻为准。[香港机场名录](https://www.hongkongairport.com/en/flights/airlines-information/airlines.page)
+
+[北京、广州、厦门客运核对表](docs/airport-airline-coverage.tsv) 按机场名录和公布的出港班表记录航司。一家航司可同时出现在多个航站楼。大兴采用 12 月 1–2 日出港样本，低频航线可能未出现在这两天。羽田沿用[羽田客运与共享号覆盖表](docs/haneda-display.md#标志与数据)，仅在共享栏出现的代码可单独筛选。
 
 [联盟核对表](docs/alliance-airline-coverage.tsv) 记录同日的 26 家星空联盟正式成员、18 家天合联盟正式成员和 16 个寰宇一家在运营品牌（Alaska 与 Hawaiian 分列）。另记录资料中已列出的合作伙伴、暂停和待加入状态。韩亚在核对日仍属星空联盟，计划自 2026-12-17 起退出。[星空联盟成员](https://www.aircanada.com/us/en/aco/home/book/routes-and-partners/star-alliance-and-other-airline-partners/star-alliance.html) · [天合联盟成员](https://www.flysas.com/gb-en/about-us/skyteam) · [寰宇一家成员](https://www.oneworld.com/members) · [韩亚退出公告](https://newsroom.lufthansagroup.com/en/asiana-airlines-to-exit-star-alliance/)
 

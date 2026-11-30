@@ -6,6 +6,15 @@ $curated = @(Get-ChildItem -LiteralPath "$custom\symbols" -File -Filter '*.png')
 foreach ($image in $curated) {
     "/resource:$($image.FullName),Airline.Compact.$($image.Name)"
 }
+# The four short-haul AirAsia carriers use the same compact artwork.
+$airAsia = @('FD', 'QZ', 'Z2')
+foreach ($code in $airAsia) {
+    "/resource:$custom\symbols\AK.png,Airline.Compact.$code.png"
+}
+# Preserve the precomposed Air Macau circle from the original FIDS Xiamen board.
+$xmnAirMacau = Join-Path $fids 'xmn-assets\airlines\NX.png'
+"/resource:$xmnAirMacau,Airline.Badge.NX.png"
+
 # Batik Air Indonesia and Batik Air Malaysia use the same compact emblem.
 $batik = Join-Path $work 'can-t3-departures\symbols\OD.png'
 foreach ($code in @('ID', 'OD')) {
@@ -35,6 +44,7 @@ foreach ($group in @(@('Symbol', $symbols), @('Wordmark', $artwork))) {
     $seen = @{}
     if ($group[0] -eq 'Symbol') {
         foreach ($image in $curated) { $seen[$image.BaseName] = $true }
+        foreach ($code in $airAsia) { $seen[$code] = $true }
         $seen['ID'] = $true
         $seen['OD'] = $true
     }

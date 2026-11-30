@@ -181,6 +181,11 @@ namespace PkxDepartures
             }
         }
 
+        private static string HndClock(DateTimeOffset time)
+        {
+            return time.ToString("H:mm", CultureInfo.InvariantCulture);
+        }
+
         private void DrawHanedaFlight(Graphics g, HanedaLine line, int y, Font font, Font destinationFont, Font remarksFont)
         {
             var f = line.Flight;
@@ -195,8 +200,9 @@ namespace PkxDepartures
             Statuses.TryGetValue(statusKey, out status);
             bool attention = status != null && status.Highlight;
             if (attention) FillHnd(g, HndYellow, 4, y + 6, 5, 23);
-            HndText(g, f.Time.ToString("H:mm", CultureInfo.InvariantCulture), font, 12, y, 79, 34, HndInk, StringAlignment.Center);
-            if (f.Revised != "欠航") HndText(g, f.Revised, font, 97, y, 75, 34, HndYellow);
+            HndText(g, HndClock(f.Time), font, 12, y, 79, 34, HndInk, StringAlignment.Center);
+            if (!string.IsNullOrEmpty(f.Revised) && f.Revised != "欠航")
+                HndText(g, HndClock(f.WindowTime.ToOffset(f.Time.Offset)), font, 91, y, 79, 34, HndYellow, StringAlignment.Center);
             string local = hanedaJapanese ? f.Destination : f.DestinationZh;
             if (!hanedaJapanese && string.IsNullOrEmpty(local) && !JapaneseRows) local = f.Destination;
             string place = hanedaJapanese ? PairHnd(local, f.DestinationKo) : PairHnd((f.English ?? "").ToUpperInvariant(), local);
@@ -277,6 +283,7 @@ namespace PkxDepartures
             if (string.IsNullOrWhiteSpace(number)) return;
             number = number.Replace(" ", "").ToUpperInvariant();
             string code = !string.IsNullOrWhiteSpace(airline) ? airline : number.Substring(0, Math.Min(2, number.Length));
+            if (string.Equals(code, "EH", StringComparison.OrdinalIgnoreCase)) code = "NH";
             Bitmap logo;
             if (!hanedaLogos.TryGetValue(code, out logo))
             {

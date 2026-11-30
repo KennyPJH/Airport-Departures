@@ -86,7 +86,7 @@ ID and OD both resolve to the Batik Air mark in work/can-t3-departures/symbols.
 
 HKIA passenger airline directory coverage and PKX square mark review, 2026-12-01
 3U | https://www.sichuanair.com/about-brand.html | Existing red CAN T3 emblem matching the official emblem.
-AK | Shared AirAsia script from the existing Itami source, reversed onto its original red.
+AK / FD / QZ / Z2 | https://static1.squarespace.com/static/5a5dbe4632601eb31977f947/t/5aa79b2a0d9297e66dcac130/1520933693729/airasia-brand-guidelines.pdf | Shared AirAsia white wordmark on full red; generated as symbols/AK.png by the Itami plate script.
 EY | https://www.hongkongairport.com/iwov-resources/image/flights/airline-information/wmoetd.gif | White Etihad wordmark on the airport listing gold field.
 JL | Existing CAN T3 red crane emblem without the separate Japanese wordmark.
 LJ | https://files.jinair.com/documents/%EA%B5%AD%EB%82%B4%EC%97%AC%EA%B0%9D%EC%9A%B4%EC%86%A1%EC%95%BD%EA%B4%80.pdf | Branded lime field; butterfly from https://pics.avs.io/400/160/LJ.png.
@@ -94,12 +94,68 @@ LQ | https://pics.avs.io/400/160/LQ.png | Wing emblem isolated from the carrier 
 MG | https://pics.avs.io/400/160/MG.png | Orange star isolated from the carrier signature.
 MK | https://pics.avs.io/400/160/MK.png | Red tropicbird isolated from the carrier signature.
 PX | https://www.airniugini.com.pg/ | Standalone official icon.
-QZ | https://www.hongkongairport.com/iwov-resources/image/flights/airline-information/wmoaxm.gif | Shared AirAsia script on a full red background.
 RS | https://pics.avs.io/400/160/RS.png | Air Seoul glyph isolated from the carrier wordmark.
 RW | https://royalair.ph/royalair.png | Official standalone symbol.
 SG | https://www.spicejet.com/ | Official colored emblem with the red field extended to the corners.
 TW | https://guide.trinityairways.com/en/brandguide/logo_type.html | Official gradient symbol on dark taupe, extended through the corners.
 YP | https://pics.avs.io/400/160/YP.png | Orange symbol on the airport listing navy field.
-Z2 | https://www.hongkongairport.com/iwov-resources/image/flights/airline-information/wmoezd.gif | Shared AirAsia script on a full red background.
 
 CZ | High-resolution tail extracted from the supplied round badge, with the silhouette masked to retain its clean edge; both compact formats use the navy field with no copper border.
+
+LH | The existing high-resolution white crane and circular outline from the FIDS Xiamen assets are set on Lufthansa Deep Blue (#05164D) for the shared round and square variants. See https://politikbrief.lufthansagroup.com/en/policybrief-2-2018/contents/lounge-what-has-happened-to-the-fried-egg/.
+
+NX | The shared circular badge uses the original FIDS Xiamen crop directly from can-t2-departures/xmn-assets/airlines/NX.png. The existing square artwork is recolored to match its purple (#423B6E) and red (#EC2C39).
+
+UL | The colored peacock emblem is isolated from the high-resolution horizontal signature published at https://www.oneworld.com/members/srilankan-airlines for the round and square marks.
+FJ | User-supplied Fiji Airways signature (2026-12-01). White tapa emblem on the sampled brown field (#473728) for both compact formats.
+
+A1 | https://apg-airlines.com/wp-content/uploads/2025/04/cropped-favicon-120-192x192.png | Official carrier icon used for both compact formats.
+H1 | https://www.hahnair.com/images/favicons/favicon-512x512.png | Official carrier icon used for both compact formats.
+LY | https://apps.apple.com/us/app/el-al/id424006807 | Official carrier icon used for both compact formats.
+NQ | https://www.anahd.co.jp/group/en/pr/202203/20220308.html | Sunrise-colored r/J emblem from the AirJapan signature.
+NU | https://jta-okinawa.com/cms/wp-content/themes/jta_theme-2020/assets/img/recruit/common/favicon180.png | Official carrier icon used for both compact formats.
+PC | https://www.flypgs.com/assets/img/favicons/pegasus-airlines-favicon-144x144.png | Official carrier icon used for both compact formats.
+TN | https://jp.airtahitinui.com/themes/custom/atn/apple-touch-icon.png | Official carrier icon used for both compact formats.
+W2 | https://regnskaber.cvrapi.dk/07767372/amNsb3VkczovLzAzLzBmLzVlLzBiLzIxL2RhNGQtNGIyOC1iNjhmLTc1MGM2NWM2NDRhZQ.pdf | Gold aircraft and its sweep isolated from the FlexFlight wordmark.
+XM | https://www.mlit.go.jp/policy/shingikai/content/001902677.pdf#page=2 | Crane emblem from the J-AIR signature.
+
+Frankfurt passenger directory, 2026-12-01
+VF | https://www.frankfurt-airport.com/en/airlines/A/vf.html
+EI | https://www.frankfurt-airport.com/en/airlines/A/ei.html
+6K | https://www.frankfurt-airport.com/en/airlines/A/6k.html
+G9 | https://www.frankfurt-airport.com/en/airlines/A/g9.html
+SM | https://www.frankfurt-airport.com/en/airlines/A/sm.html
+EN | https://www.frankfurt-airport.com/en/airlines/A/en.html
+4O | https://airmontenegro.com/logo/AIR_MNE_Horizontal_Logo.png | Entire cyan bird panel from the official horizontal signature, edge-to-edge for square and circular formats.
+A2 | https://www.frankfurt-airport.com/en/airlines/A/a2.html
+FB | https://www.frankfurt-airport.com/en/airlines/B/fb.html
+DE | https://www.frankfurt-airport.com/en/airlines/C/de.html
+XC | https://www.frankfurt-airport.com/en/airlines/C/xc.html
+4Y | https://www.frankfurt-airport.com/en/airlines/D/4y.html
+EW | https://www.frankfurt-airport.com/en/airlines/E/ew.html
+UD | https://www.cologne-bonn-airport.com/fileadmin/_processed_/2/2/csm_FlyErbil_4a3b582dde.png
+FH | https://www.frankfurt-airport.com/en/airlines/F/fhy.html
+H7 | https://pics.avs.io/600/220/H7.png
+H4 | https://pics.avs.io/600/220/H4.png
+FI | https://www.frankfurt-airport.com/en/airlines/I/fi.html
+KK | https://www.frankfurt-airport.com/en/airlines/L/kk.html
+VL | https://www.frankfurt-airport.com/en/airlines/L/vl.html
+NE | https://www.nesmaairlines.com/
+NP | https://www.frankfurt-airport.com/en/airlines/N/nia.html
+HH | https://www.frankfurt-airport.com/en/airlines/Q/hh.html
+WB | https://www.frankfurt-airport.com/en/airlines/R/wb.html
+S4 | https://www.frankfurt-airport.com/en/airlines/S/s4.html
+GQ | https://www.frankfurt-airport.com/en/airlines/S/gq.html
+U5 | https://www.frankfurt-airport.com/en/airlines/S/u5.html
+4R | https://swissgroupinternational.com/fileadmin/about-us/ppt_sgi_updated_en_102025.pdf#page=15
+XQ | https://www.frankfurt-airport.com/en/airlines/S/xq.html
+X3 | https://www.frankfurt-airport.com/en/airlines/T/x3.html
+TU | https://www.frankfurt-airport.com/en/airlines/T/tu.html
+T5 | https://www.frankfurt-airport.com/en/airlines/T/tua.html
+BT | https://www.frankfurt-airport.com/en/airlines/A/bt.html
+EC | https://www.frankfurt-airport.com/en/airlines/E/eju.html
+U2 | https://www.frankfurt-airport.com/en/airlines/E/eju.html
+J2 | https://www.azal.az/_next/static/media/pdf/press_room123.pdf#page=5 | Passenger directory coverage. Compact field uses the standalone emblem where available.
+PK | https://commons.wikimedia.org/wiki/File:PakistanPIA2014Logo.jpg | Passenger directory coverage. Compact field uses the standalone emblem where available.
+JT | https://www.lionair.co.id/en | Passenger directory coverage. Compact field uses the standalone emblem where available.
+V0 | https://www.baiyunairport.com/byairport-image/20251029/byport/image/20251029_173922_245623.png | Passenger directory coverage. Compact field uses the standalone emblem where available.

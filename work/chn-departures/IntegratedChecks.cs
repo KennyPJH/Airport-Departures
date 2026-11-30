@@ -126,6 +126,39 @@ namespace ChnDepartures
             }
         }
 
+        private static void CheckHanedaTimeColumns(string output)
+        {
+            var scheduled = new DateTimeOffset(2026, 12, 1, 6, 55, 0, TimeSpan.FromHours(9));
+            var revised = scheduled.AddMinutes(40);
+            var rows = new List<FlapDeparture> {
+                ItamiSources.Make("QF26", null, scheduled, "Sydney", "Sydney", revised, "", "Delayed", "141"),
+                ItamiSources.Make("NH1", null, revised, "Osaka", "Osaka", null, "", "", "")
+            };
+            using (var board = new ItamiBoard())
+            using (var image = new Bitmap(1280, 720))
+            using (var surface = Graphics.FromImage(image))
+            {
+                board.SelectHaneda(true);
+                AirportModule.Set(board, "flights", rows);
+                AirportModule.Call(board, "ShowPage", true);
+                AirportModule.Call(board, "RenderHaneda", surface, new Rectangle(Point.Empty, image.Size));
+                // The same 7:35 in adjacent rows must occupy the same pixels relative to each column.
+                int ink = 0, differences = 0;
+                for (int y = 0; y < 34; y++)
+                for (int x = 0; x < 79; x++)
+                {
+                    bool yellow = image.GetPixel(91 + x, 110 + y).R > 180;
+                    bool white = image.GetPixel(12 + x, 144 + y).R > 180;
+                    if (yellow) ink++;
+                    if (yellow != white) differences++;
+                    Require(image.GetPixel(91 + x, 144 + y).R < 180, "Unchanged Haneda estimate should stay blank");
+                }
+                Require(ink > 100 && differences < ink / 6, "Haneda revised and scheduled clocks must match");
+                using (var detail = image.Clone(new Rectangle(0, 68, 380, 111), image.PixelFormat))
+                    detail.Save(Path.Combine(output, "haneda-time-columns.png"));
+            }
+        }
+
         private static void CheckHanedaBadgeAlignment(string output)
         {
             using (var board = new ItamiBoard())
@@ -213,6 +246,7 @@ namespace ChnDepartures
         private static async Task CheckIntegratedWindow(MainWindow window, string output)
         {
             CheckHanedaPanel(output);
+            CheckHanedaTimeColumns(output);
             CheckHanedaBadgeAlignment(output);
             CheckFraGateCells(output);
             CheckHongKongFlightNumbers();

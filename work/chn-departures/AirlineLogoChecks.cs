@@ -19,6 +19,9 @@ namespace ChnDepartures
                 .Union(Codes(names, AirlineLogos.CompactPrefix)).Union(plates)
                 .OrderBy(code => code, StringComparer.Ordinal).ToArray();
             Require(codes.Length >= 100, "Shared airline library is incomplete");
+            var haneda = Codes(names, AirlineLogoCatalog.HanedaPrefix);
+            var missing = haneda.Except(plates).ToArray();
+            Require(missing.Length == 0, "Haneda codes missing other formats: " + string.Join(", ", missing));
             foreach (string code in codes)
             {
                 var badge = AirlineLogos.Badge(code);
@@ -43,6 +46,10 @@ namespace ChnDepartures
                 }
             Require(blueEdge >= 40, "UA circle has an inset border instead of a blue edge");
             Require(AirlineLogos.Badge("UNKNOWN") == null, "Unknown airline should retain its placeholder");
+            using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(AirlineLogos.BadgePrefix + "NX.png"))
+            using (var artwork = new Bitmap(stream))
+            using (var original = new Bitmap(artwork))
+                CheckSameLogo(AirlineLogos.Badge("NX"), original, "NX original Xiamen crop");
             CheckSameLogo(AirlineLogos.Badge("ID"), AirlineLogos.Badge("OD"), "ID and OD round");
             CheckSameLogo(AirlineLogos.Mark("ID"), AirlineLogos.Mark("OD"), "ID and OD square");
             CheckSameLogo(AirlineLogos.Badge("VJ"), AirlineLogos.Badge("VZ"), "VJ and VZ round");
@@ -65,7 +72,7 @@ namespace ChnDepartures
                 using (var vietjet = AirlineLogoCatalog.ItamiPlate(itami, "VJ"))
                 using (var thaiVietjet = AirlineLogoCatalog.ItamiPlate(itami, "VZ"))
                     CheckSameLogo(vietjet, thaiVietjet, "VJ and VZ Itami");
-                AirlineLogoCatalog.Write(output, itami, codes, plates);
+                AirlineLogoCatalog.Write(output, itami, codes, plates, haneda);
                 WriteExamples(output, itami, new[] { "BX", "SL", "EK", "FV", "SU", "SK", "6J", "7C", "B6", "BI", "U6", "VZ" });
             }
             File.WriteAllText(Path.Combine(output, "airline-logos-result.txt"), "PASS: " + codes.Length +

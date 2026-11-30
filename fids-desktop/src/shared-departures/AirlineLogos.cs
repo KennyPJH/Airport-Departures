@@ -10,6 +10,7 @@ namespace AirportBoards
 {
     internal static class AirlineLogos
     {
+        internal const string BadgePrefix = "Airline.Badge.";
         internal const string SymbolPrefix = "Airline.Shared.Symbol.";
         internal const string CompactPrefix = "Airline.Compact.";
         internal const string WordmarkPrefix = "Airline.Shared.Wordmark.";
@@ -44,14 +45,15 @@ namespace AirportBoards
                 string artworkCode = code.Equals("VZ", StringComparison.OrdinalIgnoreCase) ? "VJ" : code.ToUpperInvariant();
                 string name = artworkCode + ".png";
                 bool preferWordmark = shape == Shape.Plate;
-                Stream compact = preferWordmark ? null : Open(CompactPrefix + name);
-                using (Stream stream = compact ?? Open((preferWordmark ? WordmarkPrefix : SymbolPrefix) + name) ??
+                Stream badge = shape == Shape.Badge ? Open(BadgePrefix + name) : null;
+                Stream compact = preferWordmark || badge != null ? null : Open(CompactPrefix + name);
+                using (Stream stream = badge ?? compact ?? Open((preferWordmark ? WordmarkPrefix : SymbolPrefix) + name) ??
                     Open((preferWordmark ? SymbolPrefix : WordmarkPrefix) + name))
                 {
                     if (stream != null)
                         using (var artwork = new Bitmap(stream))
                         {
-                            result = Compose(artwork, shape, artworkCode);
+                            result = badge != null ? new Bitmap(artwork) : Compose(artwork, shape, artworkCode);
                             if (shape == Shape.Mark && compact != null) CompactMarks.Add(code);
                         }
                 }
@@ -86,6 +88,7 @@ namespace AirportBoards
                 graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
                 bool lightInk = foreground.GetBrightness() > .72f;
                 var background = !tile.IsEmpty ? tile : lightInk ? Color.FromArgb(28, 35, 53) : Color.White;
+                if (code == "AS" && shape != Shape.Plate) background = Color.FromArgb(1, 66, 106);
                 if (code == "8G") background = Color.FromArgb(224, 235, 255);
                 if (shape == Shape.Badge)
                 {

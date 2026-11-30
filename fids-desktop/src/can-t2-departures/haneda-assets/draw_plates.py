@@ -55,7 +55,12 @@ def make_plate(row):
     safe = (176, SAFE[1]) if row["Layout"] == "half-globe" else SAFE
     art = ImageOps.contain(art, safe, Image.Resampling.LANCZOS)
     canvas = Image.new("RGB", SIZE, background)
-    canvas.paste(art, ((SIZE[0] - art.width) // 2, (SIZE[1] - art.height) // 2))
+    field_height = SIZE[1]
+    if row["Layout"] == "gold-band":
+        # Match China Southern's copper-gold lower stripe on the Itami gate sign.
+        field_height -= 12
+        canvas.paste("#be7830", (0, field_height, SIZE[0], SIZE[1]))
+    canvas.paste(art, ((SIZE[0] - art.width) // 2, (field_height - art.height) // 2))
     return canvas
 
 
