@@ -3,10 +3,6 @@ using System.Drawing;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
@@ -48,9 +44,6 @@ namespace PkxDepartures
                 case "/c":
                 case "-c":
                     ShowSettings();
-                    break;
-                case "/watch":
-                    WatchIdle();
                     break;
             }
         }
@@ -201,71 +194,6 @@ namespace PkxDepartures
             return combo;
         }
 
-        private static void WatchIdle()
-        {
-            bool ownsGuard;
-            using (var guard = new System.Threading.Mutex(true, "Local\\FIDS-FRA-IdleWatcher", out ownsGuard))
-            using (var timer = new Timer { Interval = 1500 })
-            {
-                if (!ownsGuard) return;
-                uint? lastLaunch = null;
-                timer.Tick += (sender, args) =>
-                {
-                    using (var key = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop"))
-                    {
-                        if (key == null || !SelectedScreenSaver(key.GetValue("SCRNSAVE.EXE") as string) ||
-                            Convert.ToString(key.GetValue("ScreenSaveActive")) != "1")
-                        {
-                            Application.ExitThread();
-                            return;
-                        }
-                    }
-                    if (!HasAcPower()) { lastLaunch = null; return; }
-                    int timeout, secure, running;
-                    var input = new LastInput { Size = (uint)Marshal.SizeOf(typeof(LastInput)) };
-                    if (!GetLastInputInfo(ref input) || lastLaunch == input.Tick ||
-                        !SystemParametersInfo(0x0e, 0, out timeout, 0) || timeout < 1 ||
-                        unchecked((uint)Environment.TickCount - input.Tick) < timeout * 1000L ||
-                        !SystemParametersInfo(0x76, 0, out secure, 0) || secure != 0 ||
-                        !SystemParametersInfo(0x72, 0, out running, 0) || running != 0 || !OnUserDesktop()) return;
-                    lastLaunch = input.Tick;
-                    var launch = new ProcessStartInfo(Application.ExecutablePath, "/s") { UseShellExecute = false };
-                    using (Process.Start(launch)) { }
-                };
-                timer.Start();
-                Application.Run();
-            }
-        }
-
-        private static bool SelectedScreenSaver(string registeredPath)
-        {
-            if (string.IsNullOrWhiteSpace(registeredPath)) return false;
-            string currentPath = Application.ExecutablePath;
-            if (string.Equals(registeredPath, currentPath, StringComparison.OrdinalIgnoreCase)) return true;
-            // Windows may rewrite the selected executable as an 8.3 path when settings are applied.
-            var registered = new StringBuilder(1024);
-            var current = new StringBuilder(1024);
-            uint registeredLength = GetLongPathName(registeredPath, registered, (uint)registered.Capacity);
-            uint currentLength = GetLongPathName(currentPath, current, (uint)current.Capacity);
-            return registeredLength > 0 && registeredLength < registered.Capacity &&
-                currentLength > 0 && currentLength < current.Capacity &&
-                string.Equals(registered.ToString(), current.ToString(), StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static bool OnUserDesktop()
-        {
-            IntPtr desktop = OpenInputDesktop(0, false, 1);
-            if (desktop == IntPtr.Zero) return false;
-            try
-            {
-                var name = new StringBuilder(64);
-                int needed;
-                return GetUserObjectInformation(desktop, 2, name, name.Capacity * 2, out needed) &&
-                    string.Equals(name.ToString(), "Default", StringComparison.OrdinalIgnoreCase);
-            }
-            finally { CloseDesktop(desktop); }
-        }
-
         private static void RunFullScreen(bool demo)
         {
             if (!HasAcPower()) return;
@@ -404,12 +332,6 @@ namespace PkxDepartures
             public int Left, Top, Right, Bottom;
         }
 
-        [StructLayout(LayoutKind.Sequential)]
-        private struct LastInput
-        {
-            public uint Size, Tick;
-        }
-
         [DllImport("user32.dll")]
         private static extern bool IsWindow(IntPtr handle);
 
@@ -430,23 +352,5 @@ namespace PkxDepartures
 
         [DllImport("user32.dll")]
         private static extern IntPtr GetParent(IntPtr child);
-
-        [DllImport("user32.dll")]
-        private static extern bool GetLastInputInfo(ref LastInput input);
-
-        [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
-        private static extern bool SystemParametersInfo(uint action, uint parameter, out int value, uint flags);
-
-        [DllImport("user32.dll")]
-        private static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
-
-        [DllImport("user32.dll", EntryPoint = "GetUserObjectInformationW", CharSet = CharSet.Unicode)]
-        private static extern bool GetUserObjectInformation(IntPtr handle, int index, StringBuilder value, int length, out int needed);
-
-        [DllImport("user32.dll")]
-        private static extern bool CloseDesktop(IntPtr desktop);
-
-        [DllImport("kernel32.dll", EntryPoint = "GetLongPathNameW", CharSet = CharSet.Unicode)]
-        private static extern uint GetLongPathName(string path, StringBuilder buffer, uint length);
     }
 }
