@@ -83,3 +83,23 @@ FV: single-color red device from the official site SVG at
     https://www.rossiya-airlines.ru/local/templates/rossiya_airlines/tpl/img/favicon-120x120.svg.
 MR, MH, A6, HX, V7: emblems isolated from the existing FIDS artwork.
 ID and OD both resolve to the Batik Air mark in work/can-t3-departures/symbols.
+
+HKIA passenger airline directory coverage and PKX square mark review, 2026-12-01
+3U | https://www.sichuanair.com/about-brand.html | Existing red CAN T3 emblem matching the official emblem.
+AK | Shared AirAsia script from the existing Itami source, reversed onto its original red.
+EY | https://www.hongkongairport.com/iwov-resources/image/flights/airline-information/wmoetd.gif | White Etihad wordmark on the airport listing gold field.
+JL | Existing CAN T3 red crane emblem without the separate Japanese wordmark.
+LJ | https://files.jinair.com/documents/%EA%B5%AD%EB%82%B4%EC%97%AC%EA%B0%9D%EC%9A%B4%EC%86%A1%EC%95%BD%EA%B4%80.pdf | Branded lime field; butterfly from https://pics.avs.io/400/160/LJ.png.
+LQ | https://pics.avs.io/400/160/LQ.png | Wing emblem isolated from the carrier signature.
+MG | https://pics.avs.io/400/160/MG.png | Orange star isolated from the carrier signature.
+MK | https://pics.avs.io/400/160/MK.png | Red tropicbird isolated from the carrier signature.
+PX | https://www.airniugini.com.pg/ | Standalone official icon.
+QZ | https://www.hongkongairport.com/iwov-resources/image/flights/airline-information/wmoaxm.gif | Shared AirAsia script on a full red background.
+RS | https://pics.avs.io/400/160/RS.png | Air Seoul glyph isolated from the carrier wordmark.
+RW | https://royalair.ph/royalair.png | Official standalone symbol.
+SG | https://www.spicejet.com/ | Official colored emblem with the red field extended to the corners.
+TW | https://guide.trinityairways.com/en/brandguide/logo_type.html | Official gradient symbol on dark taupe, extended through the corners.
+YP | https://pics.avs.io/400/160/YP.png | Orange symbol on the airport listing navy field.
+Z2 | https://www.hongkongairport.com/iwov-resources/image/flights/airline-information/wmoezd.gif | Shared AirAsia script on a full red background.
+
+CZ | High-resolution tail extracted from the supplied round badge, with the silhouette masked to retain its clean edge; both compact formats use the navy field with no copper border.

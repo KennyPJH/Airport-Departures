@@ -32,8 +32,59 @@ namespace ChnDepartures
             if (failed != null) throw new InvalidOperationException("Integrated window regression", failed);
         }
 
+        private static void CheckHongKongFlightNumbers()
+        {
+            using (var module = new AirportModule("HKG", true))
+            {
+                var format = module.Board.GetType().GetMethod("FormatFlightNumber",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                string[,] examples = { { "CX844", "CX 844" }, { "OM 5844", "OM 5844" },
+                    { "GK028", "GK 028" }, { "7C6014", "7C 6014" }, { "H19933", "H1 9933" },
+                    { "JL   7028", "JL 7028" }, { "BA001A", "BA 001A" } };
+                for (int i = 0; i < examples.GetLength(0); i++)
+                    Require((string)format.Invoke(null, new object[] { examples[i, 0] }) == examples[i, 1],
+                        "HKG flight designator " + examples[i, 0]);
+            }
+        }
+
+        private static void CheckFraGateCells(string output)
+        {
+            using (var board = new FraBoard { Size = new Size(950, 530) })
+            {
+                board.SelectPanels(1);
+                var flights = new List<FraFeed.Flight>
+                {
+                    new FraFeed.Flight { Number = "LH123", Destination = "Berlin", Time = FraBoard.LocalNow, Gate = "0123" },
+                    new FraFeed.Flight { Number = "LH456", Destination = "Paris", Time = FraBoard.LocalNow, Gate = "A123" },
+                    new FraFeed.Flight { Number = "LH789", Destination = "Oslo", Time = FraBoard.LocalNow, Gate = "A12" }
+                };
+                AirportModule.Set(board, "flights", flights);
+                AirportModule.Call(board, "Present", false);
+                var cells = (char[])AirportModule.Get(board, "current");
+                var widths = (int[])AirportModule.Get(board, "Widths");
+                var columns = (float[])AirportModule.Get(board, "Columns");
+                int stride = widths.Sum();
+                int width = widths.Last();
+                int gateOffset = stride - width;
+                Require(width == 4 && new string(cells, gateOffset, width) == "0123" &&
+                    new string(cells, stride + gateOffset, width) == "A123" &&
+                    new string(cells, 2 * stride + gateOffset, width) == "A12 ",
+                    "FRA mechanical Gate displays all four cells and pads shorter gates");
+                Require(columns.Last() + (width - 1) * (float)AirportModule.Get(board, "CellPitch") +
+                    (float)AirportModule.Get(board, "CellFaceWidth") <= (int)AirportModule.Get(board, "PanelWidth"),
+                    "the four Gate cells fit inside the mechanical panel");
+                using (var image = new Bitmap(board.Width, board.Height))
+                {
+                    board.DrawToBitmap(image, new Rectangle(Point.Empty, image.Size));
+                    image.Save(Path.Combine(output, "fra-four-character-gates.png"));
+                }
+            }
+        }
+
         private static async Task CheckIntegratedWindow(MainWindow window, string output)
         {
+            CheckFraGateCells(output);
+            CheckHongKongFlightNumbers();
             CheckFullDayWindow();
             await CheckAllTerminals(window.integratedFeeds);
             await WaitFor(() => !window.switching && window.Module != null, "initial integrated window");
@@ -74,6 +125,7 @@ namespace ChnDepartures
                 ItamiSources.SelectWindow(originalSource, rows, 8, out tomorrow).Count, "time window filters the sample");
             ClickFooter(window.Footer.Styles, "北京首都 T2");
             await WaitFor(() => !window.switching && window.styleId == "PEK_T2", "footer UI selector");
+            await CheckPekTerminalSwitch(window, output);
             foreach (var style in Styles)
             {
                 await TrySelection(() => window.SelectIntegratedStyle(style.Key), style.Key);
@@ -169,6 +221,74 @@ namespace ChnDepartures
             window.ToggleFullScreen();
             Require(window.FullScreen && !window.Footer.Visible, "integrated fullscreen");
             window.ToggleFullScreen();
+        }
+
+        private static async Task CheckPekTerminalSwitch(MainWindow window, string output)
+        {
+            var now = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8));
+            var t2 = ItamiSources.Make("CA2222", "CA", now, "T2", "T2", null, "", "", "");
+            var t3 = ItamiSources.Make("CA3333", "CA", now, "T3", "T3", null, "", "", "");
+            t2.Terminal = "T2";
+            t3.Terminal = "T3";
+            var pending = new TaskCompletionSource<List<FlapDeparture>>();
+            var airport = window.dataAirport;
+            string cache = Path.Combine(output, "pek-terminal-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(cache);
+            string cacheFile = Path.Combine(cache, now.ToString("yyyyMMdd") + ".json");
+            File.WriteAllText(cacheFile, "{\"error_no\":\"0\",\"data\":[{\"dep_airport\":\"PEK\"," +
+                "\"dep_terminal\":\"T2\",\"flight_mvin\":\"D\",\"flight_line\":\"D\"," +
+                "\"flight_no\":\"CA9999\",\"arr_airport\":\"SHA\",\"plan_dep_time\":\"" +
+                now.ToString("yyyy-MM-dd HH:mm") + "\"}]}");
+            ControlEventHandler configureCache = (sender, args) =>
+            {
+                var feed = AirportModule.Get(args.Control, "feed");
+                AirportModule.Set(AirportModule.Get(feed, "transport"), "directory", cache);
+            };
+            try
+            {
+                window.Display.ControlAdded += configureCache;
+                window.dataAirport = IntegratedFeeds.WithAllTerminals("PEK", airport.Label,
+                    new KeyValuePair<string, FlapSource>("T2", new FlapSource("T2", "PEK", "China Standard Time",
+                        (hours, token) => Task.FromResult(new List<FlapDeparture> { t2 }), false)),
+                    new KeyValuePair<string, FlapSource>("T3", new FlapSource("T3", "PEK", "China Standard Time",
+                        (hours, token) => pending.Task, false)));
+                await window.ChangeData();
+                await WaitFor(() => NativeFlightNumbers(window).SequenceEqual(new[] { "CA2222" }), "PEK T2 layout starts with the T2 feed");
+                ClickFooter(window.Footer.Flights, "T3");
+                await WaitFor(() => window.dataTerminal == "T3" && (bool)AirportModule.Get(window.Module.Window, "refreshing"),
+                    "PEK T2 layout waits for selected T3 data");
+                Require(window.Module.Id == "PEK_T2" && NativeRowCount(window) == 0, "T2 cache is absent while T3 loads");
+
+                var nativeFeed = AirportModule.Get(window.Module.Window, "feed");
+                var day = AirportModule.Call(AirportModule.Get(nativeFeed, "transport"), "Cached", now.Date);
+                Require(day != null, "native T2 cache fixture is available");
+                pending.SetResult(new List<FlapDeparture> { t3, t2 });
+                await WaitFor(() => NativeFlightNumbers(window).SequenceEqual(new[] { "CA3333" }), "T2 layout displays only T3 numbers");
+                AirportModule.Call(nativeFeed, "StoreDay", day);
+                await (Task)AirportModule.Call(window.Module.Window, "TickAsync");
+                var supplement = AirportModule.Get(nativeFeed, "supplementWork") as Task;
+                if (supplement != null) await supplement;
+                await (Task)AirportModule.Call(window.Module.Window, "TickAsync");
+                Require(NativeFlightNumbers(window).SequenceEqual(new[] { "CA3333" }), "native T2 supplements cannot replace selected T3 flights");
+            }
+            finally
+            {
+                pending.TrySetCanceled();
+                window.Display.ControlAdded -= configureCache;
+                window.dataAirport = airport;
+                window.dataTerminal = "T2";
+                window.terminals.Remove(airport.Id);
+                File.Delete(cacheFile);
+                Directory.Delete(cache);
+            }
+            await window.ChangeData();
+        }
+
+        private static IEnumerable<string> NativeFlightNumbers(MainWindow window)
+        {
+            var rows = (IEnumerable)AirportModule.Get(window.Module.Window, "departures");
+            return rows.Cast<object>().Select(row => (Array)AirportModule.Get(row, "Codes"))
+                .Select(codes => IntegratedFeeds.Value(codes.GetValue(0), "Number"));
         }
 
         private static async Task CheckAllTerminals(IntegratedFeeds feeds)

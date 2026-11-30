@@ -245,7 +245,7 @@ namespace HkgDepartures
             }
 
             Font body = inEnglish ? latin : chinese;
-            Label(graphics, flight.Numbers[0], latin, FlightText, flightCell, format);
+            Label(graphics, FormatFlightNumber(flight.Numbers[0]), latin, FlightText, flightCell, format);
             Label(graphics, flight.Scheduled.ToString("HH:mm", CultureInfo.InvariantCulture), latin, Time,
                 new RectangleF(TimeX, y, FlightDivider - TimeX - 6, RowHeight), format);
             Label(graphics, inEnglish ? flight.EnglishDestination : flight.Destination, body, FlightText,
@@ -254,12 +254,20 @@ namespace HkgDepartures
             DrawStatus(graphics, inEnglish ? flight.EnglishStatus : flight.Status, inEnglish, body, y, scrollStart, format);
         }
 
+        private static readonly Regex FlightDesignator = new Regex(
+            @"^([A-Z0-9]{2})\s*([0-9]+[A-Z]?)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        internal static string FormatFlightNumber(string number)
+        {
+            return FlightDesignator.Replace(number.Trim(), "$1 $2");
+        }
+
         private void DrawCodeshare(Graphics graphics, string[] numbers, RectangleF bounds, StringFormat format)
         {
             int count = numbers.Length - 1;
             if (count == 1)
             {
-                Label(graphics, numbers[1], latin, FlightText, bounds, format);
+                Label(graphics, FormatFlightNumber(numbers[1]), latin, FlightText, bounds, format);
                 return;
             }
 
@@ -271,11 +279,11 @@ namespace HkgDepartures
             graphics.SetClip(bounds, CombineMode.Intersect);
             RectangleF outgoing = bounds;
             outgoing.Y -= offset;
-            Label(graphics, numbers[current + 1], latin, FlightText, outgoing, format);
+            Label(graphics, FormatFlightNumber(numbers[current + 1]), latin, FlightText, outgoing, format);
             if (progress > 0f)
             {
                 outgoing.Y += bounds.Height;
-                Label(graphics, numbers[(current + 1) % count + 1], latin, FlightText, outgoing, format);
+                Label(graphics, FormatFlightNumber(numbers[(current + 1) % count + 1]), latin, FlightText, outgoing, format);
             }
             graphics.Restore(state);
         }

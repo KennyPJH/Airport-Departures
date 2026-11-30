@@ -63,17 +63,7 @@ foreach ($family in @('HarmonyOS', 'Tahoma', 'Nirmala UI', 'Leelawadee UI', 'Seg
     if (-not (Test-Path -LiteralPath $font)) { throw "Missing bundled font: $family" }
     $resources += "/resource:$font,Pek.Font.$family.gz"
 }
-$local = Join-Path $source 'logos'
-$logos = @{}
-foreach ($directory in @((Join-Path $library 'logos'), $local)) {
-    if (Test-Path -LiteralPath $directory) {
-        Get-ChildItem -LiteralPath $directory -Filter '*.png' | ForEach-Object { $logos[$_.Name] = $_.FullName }
-    }
-}
-foreach ($logo in $logos.Keys) { $resources += "/resource:$($logos[$logo]),Pkx.Logo.$logo" }
-Get-ChildItem -LiteralPath (Join-Path $source 'symbols') -Filter '*.png' | ForEach-Object {
-    $resources += "/resource:$($_.FullName),Pek.Symbol.$($_.Name)"
-}
+$resources += @(& (Join-Path $root 'work\chn-departures\airline-resources.ps1') -Root $root -CompactOnly)
 $arguments = @(
     '/nologo', '/target:winexe', '/optimize+', '/platform:anycpu', '/warnaserror+', '/codepage:65001', '/define:PEK_HD,PEK_RENDER', '/main:PekDepartures.Program'
     "/out:$executable", "/win32manifest:$source\app.manifest", "/win32icon:$iconFile"
@@ -81,7 +71,7 @@ $arguments = @(
     (Join-Path $root 'fids-desktop\src\shared-departures\AirlineLogos.cs')
     $resources
     "$source\..\shared-departures\PekFlightTransport.cs", "$source\Program.cs", "$source\BoardView.cs", "$source\BoardView.Hd.cs", "$source\BoardView.Saver.cs"
-    "$source\FlightData.cs", "$source\DisplayFonts.cs", "$source\AirportFeed.cs", "$source\GateDistances.cs", "$source\AirlineBadges.cs"
+    "$source\FlightData.cs", "$source\DisplayFonts.cs", "$source\AirportFeed.cs", "$source\GateDistances.cs"
     "$source\DestinationNames.cs", "$source\TextLayout.cs"
 )
 & (Join-Path $shared 'Invoke-CSharpCompiler.ps1') -Compiler $compiler -Destination $destination -Arguments $arguments

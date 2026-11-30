@@ -19,21 +19,11 @@ namespace AirportBoards
         private static readonly Dictionary<string, Bitmap> Badges = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string, Bitmap> Marks = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string, Bitmap> Plates = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
-        private static readonly HashSet<string> BadgeOverrides = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private static readonly HashSet<string> CompactMarks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         internal static Bitmap Badge(string code) { return Get(Badges, code, Shape.Badge); }
         internal static Bitmap Mark(string code) { return Get(Marks, code, Shape.Mark); }
         internal static Bitmap FallbackPlate(string code) { return Get(Plates, code, Shape.Plate); }
-
-        internal static Bitmap PreferredBadge(string code)
-        {
-            lock (Badges)
-            {
-                var badge = Badge(code);
-                return code != null && BadgeOverrides.Contains(code) ? badge : null;
-            }
-        }
 
         internal static Bitmap PreferredMark(string code)
         {
@@ -61,9 +51,7 @@ namespace AirportBoards
                     if (stream != null)
                         using (var artwork = new Bitmap(stream))
                         {
-                            bool fullBleed;
-                            result = Compose(artwork, shape, artworkCode, out fullBleed);
-                            if (shape == Shape.Badge && (compact != null || fullBleed)) BadgeOverrides.Add(code);
+                            result = Compose(artwork, shape, artworkCode);
                             if (shape == Shape.Mark && compact != null) CompactMarks.Add(code);
                         }
                 }
@@ -79,7 +67,7 @@ namespace AirportBoards
                 typeof(AirlineLogos).Assembly.GetManifestResourceStream(name);
         }
 
-        private static Bitmap Compose(Bitmap artwork, Shape shape, string code, out bool fullBleed)
+        private static Bitmap Compose(Bitmap artwork, Shape shape, string code)
         {
             Color foreground;
             Rectangle content = ContentBounds(artwork, out foreground);
@@ -88,8 +76,9 @@ namespace AirportBoards
             // These tiles carry artwork through their corners, including light stripes.
             if (shape != Shape.Plate && (code == "VJ" || code == "CM"))
                 tile = artwork.GetPixel(content.Left, content.Top);
-            fullBleed = shape == Shape.Badge && !tile.IsEmpty;
-            var result = new Bitmap(shape == Shape.Plate ? 704 : BadgeSize, shape == Shape.Plate ? 152 : BadgeSize, PixelFormat.Format32bppPArgb);
+            bool fullBleed = shape == Shape.Badge && !tile.IsEmpty;
+            int badgeSize = code == "CZ" ? 256 : BadgeSize;
+            var result = new Bitmap(shape == Shape.Plate ? 704 : badgeSize, shape == Shape.Plate ? 152 : badgeSize, PixelFormat.Format32bppPArgb);
             var frame = new RectangleF(0, 0, result.Width, result.Height);
             using (var graphics = Graphics.FromImage(result))
             {
@@ -113,9 +102,9 @@ namespace AirportBoards
                         using (var attributes = new ImageAttributes())
                         {
                             attributes.SetWrapMode(WrapMode.TileFlipXY);
-                            float scale = (float)BadgeSize / Math.Min(tileArtwork.Width, tileArtwork.Height);
+                            float scale = (float)badgeSize / Math.Min(tileArtwork.Width, tileArtwork.Height);
                             int width = (int)Math.Ceiling(tileArtwork.Width * scale), height = (int)Math.Ceiling(tileArtwork.Height * scale);
-                            var target = new Rectangle((BadgeSize - width) / 2, (BadgeSize - height) / 2, width, height);
+                            var target = new Rectangle((badgeSize - width) / 2, (badgeSize - height) / 2, width, height);
                             graphics.DrawImage(tileArtwork, target, 0, 0, tileArtwork.Width, tileArtwork.Height, GraphicsUnit.Pixel, attributes);
                         }
                     }

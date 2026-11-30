@@ -32,7 +32,7 @@ CA	Airline publication	https://webresource.airchina.com.cn/airchinacms/2/upload/
 CI	China Airlines Traditional Chinese website	https://prd-api.china-airlines.com/tw/zh/Images/logo-dark-zh_tcm539-65453.webp	Official bilingual reverse horizontal lockup; separate SkyTeam emblem cropped out for the Itami plate
 CN	Grand China Air advertisement	https://theworldandchina.com/wp-content/uploads/2016/02/2009-5.pdf	Back cover: complete red bilingual horizontal mark; emblem cross-checked against the carrier's conditions of carriage
 CX	Cathay brand guidelines	https://www.cxagents.com/content/dam/cathay-agents/hk/documents/CX%20Brand%20Guidelines.pdf	Page 5, Airline Brand horizontal white mark; Cathay Jade RGB 0/93/99
-CZ	Airline publication	https://www.csair.com/cn/tourguide/booking/orders/order/gjysztj/resource/b864caaf47bf40b37a35355a6f0bd414.pdf	Embedded cover logo; residual white matte removed from the bilingual wordmark
+CZ	Airline timetable and supplied badge	https://www.csair.com/cn/bookings/flight_times/resource/2b85c5db64f52c01934de6f75581dd42.pdf	White bilingual wordmark extracted from the cover with its soft mask; tail from the supplied badge, adapted to the Gate A68 layout.
 D7	Aviasales image library	https://pics.avs.io/400/160/D7.png	Carrier mark from image library; trademark artwork; no redistribution license verified
 DL	Soaring Symbols; Delta News Hub	https://soaringsymbols.org/airlines/delta-air-lines	Full-color horizontal logo on the neutral white plate; official color treatment: https://news.delta.com/delta-air-lines-logos-and-brand-guidelines
 DR	Aviasales image library	https://pics.avs.io/400/160/DR.png	Carrier mark from image library; trademark artwork; no redistribution license verified
@@ -166,3 +166,15 @@ CM	Soaring Symbols vector	https://soaringsymbols.org/airlines/copa-airlines	Publ
 OU	Croatia Airlines website	https://www.croatiaairlines.com/resources/homepage/novi-logo-may-24.svg	Current high-resolution wordmark from the embedded 1439 × 225 artwork
 AZ	Ethiopian Airlines Star Alliance factsheet	https://corporate.ethiopianairlines.com/docs/default-source/ethiopian-factsheet/ethiopian-factsheet-june-2026-updated.pdf	June 2026 member logo from page 13
 SA	South African Airways 2025 annual report	https://www.parliament.gov.za/storage/app/media/Docs/ann_rep/01dx3n75csegmeetwbm5ajbo6fy6unqove.pdf	Cover vector emblem and outlined name arranged horizontally in corporate colors
+LJ	Jin Air official PDF	https://files.jinair.com/documents/%EA%B5%AD%EB%82%B4%EC%97%AC%EA%B0%9D%EC%9A%B4%EC%86%A1%EC%95%BD%EA%B4%80.pdf	Branded horizontal signature from the cover
+LQ	Aviasales image library	https://pics.avs.io/400/160/LQ.png	Carrier lockup cross-checked against the HKIA listing
+MG	Aviasales image library	https://pics.avs.io/400/160/MG.png	Carrier lockup cross-checked against the HKIA listing
+MK	Aviasales image library	https://pics.avs.io/400/160/MK.png	Carrier lockup cross-checked against the HKIA listing
+PX	Air Niugini website	https://www.airniugini.com.pg/	Official reversed horizontal signature on plum
+QZ	HKIA airline directory	https://www.hongkongairport.com/iwov-resources/image/flights/airline-information/wmoaxm.gif	Shared AirAsia artwork from the existing AK plate source
+RS	Aviasales image library	https://pics.avs.io/400/160/RS.png	Carrier lockup cross-checked against the HKIA listing
+RW	Aviasales image library	https://pics.avs.io/400/160/RW.png	Carrier lockup cross-checked against the HKIA listing
+SG	Aviasales image library	https://pics.avs.io/400/160/SG.png	Carrier lockup cross-checked against the HKIA listing
+TW	Trinity Airways brand guide	https://guide.trinityairways.com/en/brandguide/logo_type.html	Official horizontal English corporate signature
+YP	Aviasales image library	https://pics.avs.io/400/160/YP.png	Carrier lockup cross-checked against the HKIA listing
+Z2	HKIA airline directory	https://www.hongkongairport.com/iwov-resources/image/flights/airline-information/wmoezd.gif	Shared AirAsia artwork from the existing AK plate source

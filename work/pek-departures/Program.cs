@@ -146,17 +146,20 @@ namespace PekDepartures
 #if PEK_RENDER
                 saverAnimation.Start();
 #endif
-                var cached = await Task.Run(() =>
+                if (integratedRead == null)
                 {
-                    List<Departure> rows;
-                    DateTimeOffset fetched;
-                    return feed.TryLoadCached(out rows, out fetched) ? Tuple.Create(rows, fetched) : null;
-                });
-                if (stop) return;
-                if (cached != null)
-                {
-                    departures = cached.Item1; lastSuccess = cached.Item2; refreshFailed = true;
-                    UpdatePages(); RenderBoard();
+                    var cached = await Task.Run(() =>
+                    {
+                        List<Departure> rows;
+                        DateTimeOffset fetched;
+                        return feed.TryLoadCached(out rows, out fetched) ? Tuple.Create(rows, fetched) : null;
+                    });
+                    if (stop) return;
+                    if (cached != null)
+                    {
+                        departures = cached.Item1; lastSuccess = cached.Item2; refreshFailed = true;
+                        UpdatePages(); RenderBoard();
+                    }
                 }
                 timer.Start();
                 await RefreshAsync();
@@ -238,7 +241,7 @@ namespace PekDepartures
         {
             RemoveExpiredDepartures();
             List<Departure> supplement;
-            if (feed.TryGetSupplement(out supplement))
+            if (integratedRead == null && feed.TryGetSupplement(out supplement))
             {
                 departures = supplement; UpdatePages();
                 RenderBoard();

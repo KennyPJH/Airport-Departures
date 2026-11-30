@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Root)
+param([Parameter(Mandatory=$true)][string]$Root, [switch]$CompactOnly)
 $fids = Join-Path $Root 'fids-desktop\src\can-t2-departures'
 $custom = Join-Path $Root 'fids-desktop\src\shared-departures\airline-assets'
 $work = Join-Path $Root 'work'
@@ -30,6 +30,7 @@ $artwork = @(
     "$work\xmn-departures\logos",
     "$fids\itami-assets\plates"
 )
+$seenSymbols = @{}
 foreach ($group in @(@('Symbol', $symbols), @('Wordmark', $artwork))) {
     $seen = @{}
     if ($group[0] -eq 'Symbol') {
@@ -41,8 +42,10 @@ foreach ($group in @(@('Symbol', $symbols), @('Wordmark', $artwork))) {
         foreach ($image in (Get-ChildItem -LiteralPath $folder -File -Filter '*.png')) {
             $code = $image.BaseName.ToUpperInvariant()
             if ($code -notmatch '^[A-Z0-9]{2}$' -or $seen.ContainsKey($code)) { continue }
+            if ($group[0] -eq 'Wordmark' -and $CompactOnly -and $seenSymbols.ContainsKey($code)) { continue }
             $seen[$code] = $true
             "/resource:$($image.FullName),Airline.Shared.$($group[0]).$code.png"
         }
     }
+    if ($group[0] -eq 'Symbol') { $seenSymbols = $seen }
 }

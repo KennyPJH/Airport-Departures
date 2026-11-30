@@ -72,8 +72,6 @@ namespace PekDepartures
         };
         private readonly Dictionary<Tuple<string, Font>, float> widths = new Dictionary<Tuple<string, Font>, float>();
         private readonly Dictionary<Tuple<string, Font>, RectangleF> inkBounds = new Dictionary<Tuple<string, Font>, RectangleF>();
-        private readonly Dictionary<string, Image> logos = new Dictionary<string, Image>();
-        private readonly HashSet<string> symbolLogos = new HashSet<string>();
 #if PEK_RENDER
         private static readonly Stopwatch AnimationClock = Stopwatch.StartNew();
         internal static long AnimationTime { get { return AnimationClock.ElapsedMilliseconds; } }
@@ -357,66 +355,21 @@ namespace PekDepartures
 
         private void DrawCode(Graphics g, FlightCode code, RectangleF cell)
         {
-            Image logo;
-            if (!logos.TryGetValue(code.Airline, out logo))
-            {
-                var symbol = typeof(BoardView).Assembly.GetManifestResourceStream("Pek.Symbol." + code.Airline + ".png");
-                if (symbol != null)
-                    symbolLogos.Add(code.Airline);
-                using (var stream = symbol ?? typeof(BoardView).Assembly.GetManifestResourceStream("Pkx.Logo." + code.Airline + ".png"))
-                {
-                    if (stream != null)
-                        using (var source = Image.FromStream(stream))
-                            logo = new Bitmap(source);
-                }
-                logos[code.Airline] = logo;
-            }
 #if PEK_HD
             var mark = new RectangleF(cell.X, cell.Y + (cell.Height - 36) / 2, 36, 36);
 #else
             var mark = new RectangleF(cell.X, cell.Y + 10, 29, 24);
 #endif
-            var shared = logo == null ? AirportBoards.AirlineLogos.Badge(code.Airline) :
-                AirportBoards.AirlineLogos.PreferredBadge(code.Airline);
+            var shared = AirportBoards.AirlineLogos.Badge(code.Airline);
             if (shared != null)
                 AirportBoards.AirlineLogos.Draw(g, shared, mark);
-            else if (logo != null)
-            {
-                DrawAirlineBadge(g, code.Airline, logo, mark);
-            }
             else
             {
-                g.FillRectangle(LogoPlaceholder, mark);
+                g.FillEllipse(LogoPlaceholder, mark);
                 DrawText(g, code.Airline, arial, TextColor, mark, true);
             }
             DrawText(g, code.Number, yahei, TextColor,
                 new RectangleF(cell.X + CodeTextInset, cell.Y, cell.Width - CodeTextInset, cell.Height));
-        }
-
-        private static RectangleF LogoSymbol(string airline, Size size)
-        {
-            // These source files combine the symbol and the airline wordmark.
-            if (airline == "SV")
-                return new RectangleF(0, size.Height * 0.14f, size.Width * 0.34f, size.Height * 0.72f);
-            if (airline == "MR")
-                return new RectangleF(0, size.Height * 0.32f, size.Width * 0.18f, size.Height * 0.36f);
-            if (airline == "VN")
-            {
-                float side = Math.Min(size.Width, size.Height) * 0.34f;
-                return new RectangleF(size.Width * 0.42f - side / 2, size.Height * 0.37f - side / 2, side, side);
-            }
-            if (airline == "JL")
-                return new RectangleF(size.Width * 0.20f, size.Height * 0.07f, size.Width * 0.60f, size.Height * 0.61f);
-            if (airline == "QR")
-                return new RectangleF(size.Width * 0.25f, 0, size.Width * 0.65f, size.Height * 0.58f);
-            if (airline == "AK")
-            {
-                float side = size.Height;
-                return new RectangleF((size.Width - side) / 2, 0, side, side);
-            }
-            if (airline == "FV")
-                return new RectangleF(size.Width * 0.19f, size.Height * 0.27f, size.Width * 0.62f, size.Height * 0.49f);
-            return new RectangleF(0, 0, size.Width, size.Height);
         }
 
         private void DrawText(Graphics g, string value, Font font, Brush color, RectangleF cell, bool centered = false, long? scroll = null)
@@ -502,9 +455,6 @@ namespace PekDepartures
                 ClearTextLayouts();
                 foreach (Font font in fallbackFonts.Values)
                     font.Dispose();
-                foreach (Image logo in logos.Values)
-                    if (logo != null)
-                        logo.Dispose();
                 foreach (Font font in new[] { yahei, arial, timeFont })
                     font.Dispose();
 #if PEK_HD

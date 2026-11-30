@@ -50,10 +50,13 @@ PLATE_BACKGROUNDS = {
     "KN": "#0e216d",
     "KU": "#1c2a5b",
     "LH": "#05164d",
+    "LJ": "#bdd601",
     "OD": "#9d1b45",
+    "PX": "#761642",
     "QF": "#e40000",
     "QR": "#662046",
     "QV": "#133c73",
+    "SG": "#c51b31",
     "SK": "#ffffff",
     "SL": "#dc2926",
     "SQ": "#232e63",
@@ -150,19 +153,23 @@ def airdo_plate(image):
     return canvas
 
 
-def clean_china_southern_wordmark(image):
-    # Keep the full-color tail emblem, including the white keyline around the
-    # flower. Remove the white matte from the bilingual wordmark to its right.
-    wordmark_left = 105
-    wordmark = image.crop((wordmark_left, 0, image.width, image.height))
-    ink = (5, 19, 64)
-    cleaned = Image.new("RGBA", wordmark.size)
-    cleaned.putdata([
-        (*ink, min(alpha, max(0, round((244 - green) * 255 / (244 - ink[1])))))
-        for _, green, _, alpha in wordmark.getdata()
-    ])
-    image.paste(cleaned, (wordmark_left, 0))
-    return image
+def china_southern_gate_plate(image):
+    tail_path = HERE.parents[1] / "shared-departures" / "airline-assets" / "cz-tail.png"
+    with Image.open(tail_path) as source:
+        tail = source.convert("RGBA")
+    # Preserve the relative sizes and spacing of the official signature.
+    split = 240
+    tail_left, tail_top, tail_right, tail_bottom = image.crop((0, 0, split, image.height)).getchannel("A").getbbox()
+    signature = Image.new("RGBA", image.size)
+    compose_art(signature, tail, (tail_left, tail_top, tail_right - tail_left, tail_bottom - tail_top))
+    signature.alpha_composite(reverse_to_white(image.crop((split, 0, image.width, image.height))), (split, 0))
+    signature = signature.crop(signature.getchannel("A").getbbox())
+
+    canvas = Image.new("RGBA", SIZE, "#001d55")
+    blue_height = SIZE[1] - 16
+    ImageDraw.Draw(canvas).rectangle((0, blue_height, SIZE[0] - 1, SIZE[1] - 1), fill="#be7830")
+    compose_art(canvas, signature, (36, 12, SIZE[0] - 72, blue_height - 24))
+    return canvas
 
 
 def draw_plate(primary, secondary, path):
@@ -176,7 +183,7 @@ def draw_plate(primary, secondary, path):
         if code == "HD":
             return airdo_plate(image)
         if code == "CZ":
-            image = clean_china_southern_wordmark(image)
+            return china_southern_gate_plate(image)
         if code == "FW":
             image = image.crop((0, 12, image.width, image.height - 12))
         if code == "SQ":

@@ -14,10 +14,10 @@ build.ps1：将独立模块EXE以资源方式嵌入主程序。
 
 每个机场目录均保留 Program.cs 和 build.ps1。
 HKG：BoardView.cs为完整界面；FlightData.cs为HTTP读取、字段解析和分页。
-PEK T2/T3：BoardView*.cs、TextLayout.cs、AirlineBadges.cs为布局与动画；AirportFeed.cs和FlightData.cs为解析；shared-departures/PekFlightTransport.cs为HTTP读取及逐日缓存。
+PEK T2/T3：BoardView*.cs、TextLayout.cs为布局与动画；AirportFeed.cs和FlightData.cs为解析；shared-departures/PekFlightTransport.cs为HTTP读取及逐日缓存。
 PKX：BoardView.cs、BoardView.Hd.cs、BoardView.Saver.cs为界面、时钟和缓存动画；FlightData.cs为读取和数据模型。
 CAN T2/T3：BoardView*.cs为界面动画；BoardPages.cs为分页；FlightData.cs为数据请求解析；DestinationResolver.cs为新目的地的在线解析；AirlineAlliances.cs为联盟显示规则。
-XMN：XmnBoard*.cs为横/竖屏、翻页、背景与状态滚动；XmnFeed.cs为官网抓取解析和航站楼筛选；AirlineArtwork.cs为标志显示。
+XMN：XmnBoard*.cs为横/竖屏、翻页、背景与状态滚动；XmnFeed.cs为官网抓取解析和航站楼筛选；航司圆徽取自共享 AirlineLogos.cs。
 fids-desktop/src/can-t2-departures：整合版厦门、法兰克福 T1 和伊丹版式，以及 FRA、HND、ITM 数据读取。
 fids-desktop/src/shared-departures：共享航司标志、目的地和状态字典。
 

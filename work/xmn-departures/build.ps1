@@ -13,13 +13,9 @@ $arguments = @('/nologo', '/target:winexe', '/optimize+', '/platform:anycpu', '/
     "/reference:$framework\System.Net.Http.dll", "/reference:$framework\System.Web.Extensions.dll",
     "/resource:$source\airports.tsv,Pkx.Airports", "/resource:$source\destinations.tsv,Can.Destinations")
 foreach ($name in @('SourceHanCNMedium', 'RobotoBlack')) { $arguments += "/resource:$source\fonts\$name.gz,Pkx.Font.$name.gz" }
-foreach ($pair in @(@('logos','Pkx.Logo.'), @('symbols','Can.Symbol.'), @('xmn-assets\airlines','Xmn.Airline.'))) {
-    $arguments += @(Get-ChildItem -LiteralPath (Join-Path $source $pair[0]) -Filter '*.png' | ForEach-Object { "/resource:$($_.FullName),$($pair[1])$($_.Name)" })
-}
+$arguments += @(& (Join-Path $root 'work\chn-departures\airline-resources.ps1') -Root $root -CompactOnly)
 $arguments += "/resource:$source\xmn-assets\airport.png,Xmn.Airport.png"
-$arguments += "/resource:$source\xmn-assets\aero-dili.png,Xmn.AeroDili.png"
-$arguments += "/resource:$source\xmn-assets\batik-air-malaysia.png,Xmn.Airline.OD.png"
-foreach ($name in @('Program.cs', 'Support.cs', 'DisplayFonts.cs', 'XmnBoard.cs', 'XmnBoard.Portrait.cs', 'XmnBoard.Animation.cs', 'XmnBoard.Status.cs', 'XmnFeed.cs', 'AirlineArtwork.cs')) { $arguments += (Join-Path $source $name) }
+foreach ($name in @('Program.cs', 'Support.cs', 'DisplayFonts.cs', 'XmnBoard.cs', 'XmnBoard.Portrait.cs', 'XmnBoard.Animation.cs', 'XmnBoard.Status.cs', 'XmnFeed.cs')) { $arguments += (Join-Path $source $name) }
 $arguments += (Join-Path $root 'fids-desktop\src\shared-departures\AirlineLogos.cs')
 if ($Check) { $arguments += (Join-Path $source 'XmnChecks.cs'); $arguments += (Join-Path $source 'XmnStatusChecks.cs') }
 $responsePath = Join-Path $destination ([guid]::NewGuid().ToString('N') + '.rsp')

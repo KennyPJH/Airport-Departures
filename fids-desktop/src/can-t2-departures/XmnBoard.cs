@@ -463,11 +463,15 @@ namespace PkxDepartures
             }
             using (var disk = new SolidBrush(AirlineBadge))
                 g.FillEllipse(disk, x, y, diameter, diameter);
+#if CHN_HOST
+            WriteOutline(g, airline, small, Navy, new RectangleF(x, y, diameter, diameter), StringAlignment.Center, minWidthScale: 0.72f);
+#else
             var icon = AirlineImage(airline);
             if (icon != null)
                 g.DrawImage(icon.Image, icon.Placement(x, y, diameter, 0));
             else
                 WriteOutline(g, airline, small, Navy, new RectangleF(x, y, diameter, diameter), StringAlignment.Center, minWidthScale: 0.72f);
+#endif
         }
 
         private static Color StatusFill(string status)

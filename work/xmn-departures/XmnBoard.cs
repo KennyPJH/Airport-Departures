@@ -46,7 +46,6 @@ namespace PkxDepartures
         private readonly Bitmap airport;
         private readonly GraphicsPath watermark = CreateWatermark();
         private static readonly Color AirlineBadge = Color.FromArgb(224, 235, 255);
-        private readonly Dictionary<string, AirlineArtwork> airlineImages = new Dictionary<string, AirlineArtwork>();
         private readonly Dictionary<string, string> englishNames = ReadEnglishNames();
         private readonly Dictionary<string, string> englishCodes = ReadEnglishCodes();
         private readonly XmnFeed feed = new XmnFeed();
@@ -397,11 +396,7 @@ namespace PkxDepartures
             }
             using (var disk = new SolidBrush(AirlineBadge))
                 g.FillEllipse(disk, x, y, diameter, diameter);
-            var icon = AirlineImage(airline);
-            if (icon != null)
-                g.DrawImage(icon.Image, icon.Placement(x, y, diameter, 0));
-            else
-                WriteOutline(g, airline, small, Navy, new RectangleF(x, y, diameter, diameter), StringAlignment.Center, minWidthScale: 0.72f);
+            WriteOutline(g, airline, small, Navy, new RectangleF(x, y, diameter, diameter), StringAlignment.Center, minWidthScale: 0.72f);
         }
 
         private static Color StatusFill(string status)
@@ -650,59 +645,6 @@ namespace PkxDepartures
             }
         }
 
-        private AirlineArtwork AirlineImage(string code)
-        {
-            AirlineArtwork artwork;
-            if (airlineImages.TryGetValue(code, out artwork)) return artwork;
-            if (code == "8G")
-            {
-                artwork = new AirlineArtwork(AeroDiliSymbol());
-                airlineImages.Add(code, artwork);
-                return artwork;
-            }
-            var assembly = typeof(XmnBoard).Assembly;
-            using (var stream = assembly.GetManifestResourceStream("Xmn.Airline." + code + ".png") ??
-                assembly.GetManifestResourceStream("Can.Symbol." + code + ".png") ??
-                assembly.GetManifestResourceStream("Pkx.Logo." + code + ".png"))
-            {
-                if (stream != null)
-                {
-                    // The asymmetrical 9H mark is balanced by its internal design.
-                    Color? markBackground = code == "9H" ? AirlineBadge : (Color?)null;
-                    using (var source = new Bitmap(stream))
-                        artwork = new AirlineArtwork(AirlineArtwork.WithoutWhiteMatte(source), markBackground, code == "9H");
-                }
-            }
-            airlineImages.Add(code, artwork);
-            return artwork;
-        }
-
-        private static Bitmap AeroDiliSymbol()
-        {
-            using (var stream = typeof(XmnBoard).Assembly.GetManifestResourceStream("Xmn.AeroDili.png"))
-            using (var source = new Bitmap(stream))
-            using (var tail = new GraphicsPath())
-            using (var texture = new TextureBrush(source, WrapMode.Clamp))
-            {
-                // Clip the supplied tail art to its outline so the white star remains opaque.
-                tail.AddLine(48, 349, 336, 349);
-                tail.AddLine(336, 349, 400, 77.5f);
-                tail.AddLine(400, 77.5f, 331, 77.5f);
-                tail.AddBezier(331, 77.5f, 319, 77.5f, 311, 79, 304, 87);
-                tail.AddLine(304, 87, 117, 311);
-                tail.AddBezier(117, 311, 99, 331, 78, 341, 48, 349);
-                tail.CloseFigure();
-                var badge = new Bitmap(353, 273);
-                using (var g = Graphics.FromImage(badge))
-                {
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
-                    g.TranslateTransform(-48, -77);
-                    g.FillPath(texture, tail);
-                }
-                return badge;
-            }
-        }
-
         private static Bitmap Mask(string resource, Rectangle crop, Color tint, int opacity, Func<Color, bool> include)
         {
             using (var stream = typeof(XmnBoard).Assembly.GetManifestResourceStream(resource))
@@ -793,8 +735,6 @@ namespace PkxDepartures
                 portraitOperatorWithSharesFont.Dispose();
                 codeshareFont.Dispose();
                 shareFont.Dispose();
-                foreach (var image in airlineImages.Values)
-                    if (image != null) image.Dispose();
             }
             base.Dispose(disposing);
         }

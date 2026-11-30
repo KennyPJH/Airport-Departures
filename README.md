@@ -4,7 +4,7 @@
 
 **Airport-Departures** 是一款面向航空爱好者的 Windows 航班显示程序，参考不同机场的实际航显样式，将多个机场的界面和航班查询功能整合到同一个应用中。可以作为桌面窗口使用，也可以全屏展示，或用作自动轮播的 Windows 屏幕保护程序。
 
-**1.1.1** 修复高 DPI 下的屏保设置窗口，按所选 UI 提供可用布局，并支持按显示器设置航班类别。主程序和屏保均提供「全部航站楼」和「全部航班类别」。首都和白云的「全部航站楼」会汇总 T2、T3。
+**1.1.2** 修复首都 T2、T3 版式切换航站楼时被原版缓存覆盖的问题。香港版式统一在航司代码与航班数字之间留空格，法兰克福 T1 的登机口支持四个字符。Logo 图鉴覆盖香港机场官网客运名录的 95 家航司，统一各版式的图标规格，并更新南航的三种标志。
 
 整合版包含 FIDS Desktop 的厦门高崎、法兰克福 T1 和大阪伊丹版式。统一窗口可分别选择 UI 版式、机场数据源、航站楼、航班类别、时间窗和屏幕布局。屏保保留原版 14 项轮播，并支持按显示器设置独立航显。
 
@@ -38,7 +38,7 @@
 
 ## 下载与运行
 
-1.1.1 的 Windows 包文件名为 `Airport-Departures-Windows-1.1.1.zip`。可使用 Windows 包或按下文从源码构建。
+1.1.2 的 Windows 包文件名为 `Airport-Departures-Windows-1.1.2.zip`。可使用 Windows 包或按下文从源码构建。
 
 1. 双击 `run.cmd` 启动整合版 EXE。
 2. 从底栏或右键菜单选择 UI 版式、机场数据源、航站楼、航班类别、时间窗和屏幕布局。切换版式会带入对应的默认机场和航站楼，之后可以单独改选。航站楼和航班类别均可选「全部」。
@@ -103,13 +103,15 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 -Check
 
 ### 航司 Logo 图鉴
 
-在浏览器打开 [航司 Logo 图鉴](docs/airline-logo-catalog.html)，可按航司代码、名称、浦东客运范围和联盟筛选。厦门版式使用共享圆徽章。图鉴还提供共享方标，以及由伊丹版式实际绘制的专用矩形标牌。
+在浏览器打开 [航司 Logo 图鉴](docs/airline-logo-catalog.html)，可按航司代码、名称、浦东客运范围、香港航站楼和联盟筛选。厦门版式使用共享圆徽章。图鉴还提供共享方标，以及由伊丹版式实际绘制的专用矩形标牌。
 
 [Logo 清晰度检查](docs/airline-logo-quality.md)记录已修正的裁切、原图来源和仍受位图分辨率限制的条目。
 
 伊丹专用标牌沿用 FIDS Desktop 的 [原始成品](fids-desktop/src/can-t2-departures/itami-assets/plates/)，包括 HD 的通栏蓝黄底、7G 的黑底白标。新增标牌使用航司的完整标志或已发布字标，保留素材比例。修改时在 [素材来源表](fids-desktop/src/can-t2-departures/itami-assets/sources.tsv) 记录原图出处，运行 `draw_plates.py 航司代码` 更新成品。共享资源的目录和选取顺序见 [资源清单脚本](work/chn-departures/airline-resources.ps1)。
 
 [浦东客运核对表](docs/pvg-airline-coverage.tsv) 以 2026-11-30 上海机场官网的浦东 T1/T2 客运名录为主。TransNusa 有万鸦老至浦东的公开航线记录，独立标注。Parata Air 的浦东出发航班计划于 2026-12-22 起运营。该表按客运航司核对，季节班次与实际执行以航班时刻为准。[上海机场名录](https://www.shanghaiairport.com/airlines/) · [TransNusa 航线披露](https://www.hkexnews.hk/listedco/listconews/sehk/2025/0827/2025082700395.pdf) · [Parata Air 时刻](https://www.flightsfrom.com/PVG-YNY)
+
+[香港客运核对表](docs/hkg-airline-coverage.tsv) 记录 2026-12-01 香港机场官网客运名录的 95 个航司代码，每个代码均有圆徽、方标和伊丹横向标牌。实际执飞以航班时刻为准。[香港机场名录](https://www.hongkongairport.com/en/flights/airlines-information/airlines.page)
 
 [联盟核对表](docs/alliance-airline-coverage.tsv) 记录同日的 26 家星空联盟正式成员、18 家天合联盟正式成员和 16 个寰宇一家在运营品牌（Alaska 与 Hawaiian 分列）。另记录资料中已列出的合作伙伴、暂停和待加入状态。韩亚在核对日仍属星空联盟，计划自 2026-12-17 起退出。[星空联盟成员](https://www.aircanada.com/us/en/aco/home/book/routes-and-partners/star-alliance-and-other-airline-partners/star-alliance.html) · [天合联盟成员](https://www.flysas.com/gb-en/about-us/skyteam) · [寰宇一家成员](https://www.oneworld.com/members) · [韩亚退出公告](https://newsroom.lufthansagroup.com/en/asiana-airlines-to-exit-star-alliance/)
 
