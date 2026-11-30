@@ -1,0 +1,9 @@
+UL — SriLankan Airlines / 斯里兰卡航空
+
+Official source: https://www.srilankan.com/assets/img/SriLankanAirlines.ico
+Referenced by: https://www.srilankan.com/en_uk/us
+Retrieved: 2026-11-30
+
+UL.png is the original 64x64 official icon decoded to PNG without changing the artwork.
+The icon contains the airline symbol only, without its wordmark.
+Trademark and artwork rights remain with SriLankan Airlines.

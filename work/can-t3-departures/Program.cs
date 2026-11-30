@@ -11,10 +11,10 @@ using System.Windows.Forms;
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 #if PKX_HD
 [assembly: System.Reflection.AssemblyTitle("CAN T3 Departures")]
-[assembly: System.Reflection.AssemblyVersion("1.0.6.0")]
+[assembly: System.Reflection.AssemblyVersion("1.0.7.0")]
 #else
 [assembly: System.Reflection.AssemblyTitle("CAN T3 Departures")]
-[assembly: System.Reflection.AssemblyVersion("1.0.6.0")]
+[assembly: System.Reflection.AssemblyVersion("1.0.7.0")]
 #endif
 [assembly: System.Reflection.AssemblyDescription("Guangzhou Baiyun T3 International Airport departure board")]
 

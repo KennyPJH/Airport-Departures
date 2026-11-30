@@ -2,9 +2,9 @@
 using System.Windows.Forms;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyTitle("CHN Departures · 整合版")]
+[assembly: System.Reflection.AssemblyTitle("Airport-Departures · 整合版")]
 [assembly: System.Reflection.AssemblyDescription("Integrated airport departure displays for China")]
-[assembly: System.Reflection.AssemblyVersion("1.0.5.0")]
+[assembly: System.Reflection.AssemblyVersion("1.0.6.0")]
 
 namespace ChnDepartures
 {

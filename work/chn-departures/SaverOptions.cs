@@ -19,7 +19,7 @@ namespace ChnDepartures
             using (var font = new Font("Microsoft YaHei UI", 9f))
             using (var dialog = new Form
             {
-                Text = "CHN Departures 屏幕保护程序设置", Font = font, AutoScaleMode = AutoScaleMode.Dpi,
+                Text = "Airport-Departures 屏幕保护程序设置", Font = font, AutoScaleMode = AutoScaleMode.Dpi,
                 AutoScaleDimensions = new SizeF(96, 96), ClientSize = new Size(538, 306),
                 StartPosition = FormStartPosition.CenterScreen, FormBorderStyle = FormBorderStyle.FixedDialog,
                 MaximizeBox = false, MinimizeBox = false
@@ -59,7 +59,7 @@ namespace ChnDepartures
 
         private static void ShowSaveError(Exception error)
         {
-            MessageBox.Show("无法保存屏保设置。\n" + error.Message, "CHN Departures", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("无法保存屏保设置。\n" + error.Message, "Airport-Departures", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 

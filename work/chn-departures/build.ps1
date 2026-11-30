@@ -2,9 +2,9 @@
 $ErrorActionPreference = 'Stop'
 $source = $PSScriptRoot
 $root = Split-Path -Parent (Split-Path -Parent $source)
-$output = Join-Path $root 'outputs\chn-departures'
+$output = Join-Path $root 'outputs\airport-departures'
 New-Item -ItemType Directory -Path $output -Force | Out-Null
-$exe = if ($OutputPath) { [IO.Path]::GetFullPath($OutputPath) } else { Join-Path $output $(if($ScreenSaver){'CHN-Departures.scr'}else{'CHN-Departures.exe'}) }
+$exe = if ($OutputPath) { [IO.Path]::GetFullPath($OutputPath) } else { Join-Path $output $(if($ScreenSaver){'Airport-Departures.scr'}else{'Airport-Departures.exe'}) }
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (!(Test-Path -LiteralPath $compiler)) { $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe' }
 $modules = [ordered]@{
@@ -35,7 +35,7 @@ foreach ($size in @(16,32,48,64,128,256)) {
         }
         $bitmap.Save($png,[Drawing.Imaging.ImageFormat]::Png)
         $images += ,@($size,$png.ToArray())
-        if ($size -eq 256) { $bitmap.Save((Join-Path $output 'CHN-Departures-icon.png'),[Drawing.Imaging.ImageFormat]::Png) }
+        if ($size -eq 256) { $bitmap.Save((Join-Path $output 'Airport-Departures-icon.png'),[Drawing.Imaging.ImageFormat]::Png) }
     } finally { $drawing.Dispose();$bitmap.Dispose();$png.Dispose() }
 }
 $icon = Join-Path $source 'app.ico'
