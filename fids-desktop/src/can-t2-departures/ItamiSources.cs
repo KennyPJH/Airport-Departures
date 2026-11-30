@@ -18,6 +18,7 @@ namespace PkxDepartures
         internal string Airline, Flight, Destination, English, Revised, Remarks, RemarksEnglish, Gate;
         internal bool Boarding;
         internal string Number, Terminal;
+        internal string DestinationZh, DestinationKo;
         internal bool? International;
         internal DateTime? Published;
         internal object Original = null;

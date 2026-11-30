@@ -260,7 +260,7 @@ namespace ChnDepartures
                     for (int row = 0; row < 4; row++) Check(icon.GetPixel(47 * 4, (9 + row * 14) * 4).ToArgb() == expected[row].ToArgb(), "Four-colour icon row " + row);
                 }
                 MainWindow.CheckIntegrated(output);
-                File.WriteAllText(Path.Combine(output, "result.txt"), "PASS: original seven modules and 14-entry saver rotation, nine integrated styles with default airport and terminal, independent source overrides, top-level menu commands, cross-source rendering and fullscreen.\r\n");
+                File.WriteAllText(Path.Combine(output, "result.txt"), "PASS: original seven modules and 14-entry saver rotation, ten integrated styles with default airport and terminal, independent source overrides, top-level menu commands, cross-source rendering and fullscreen.\r\n");
                 return 0;
             }
             catch (Exception error)

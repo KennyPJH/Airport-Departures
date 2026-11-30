@@ -21,7 +21,8 @@ namespace ChnDepartures
             Style("FIDS-0", "厦门高崎"),
             Style("HKG", "香港赤鱲角"),
             Style("FIDS-2", "法兰克福·FRA T1"),
-            Style("FIDS-3", "伊丹机械翻页")
+            Style("FIDS-3", "伊丹机械翻页"),
+            Style("FIDS-4", "东京羽田")
         };
         private const DisplayLayout PortraitTwo = (DisplayLayout)7;
         private const DisplayLayout PortraitThree = (DisplayLayout)8;
@@ -67,13 +68,15 @@ namespace ChnDepartures
                 case "FIDS-0": return Style("XMN", "全部");
                 case "HKG": return Style("HKG", "T1");
                 case "FIDS-2": return Style("FRA", "T1");
+                case "FIDS-4": return Style("HND", "全部");
                 case "FIDS-3": return Style("ITM", "全部");
                 default: throw new ArgumentOutOfRangeException("style");
             }
         }
 
-        private void InitializeIntegrated()
+        private void InitializeIntegrated(bool startHaneda)
         {
+            if (startHaneda) { styleId = "FIDS-4"; international = true; }
             integratedFeeds = new IntegratedFeeds(testing);
             integratedMenu = new ContextMenuStrip();
             integratedMenu.Opening += (sender, args) =>
@@ -293,6 +296,7 @@ namespace ChnDepartures
             if (switching || closing || styleId == style) return Task.FromResult(0);
             var defaults = DefaultFeed(style);
             styleId = style;
+            if (style == "FIDS-4") international = true;
             dataAirport = integratedFeeds.Airports.Single(airport => airport.Id == defaults.Key);
             dataTerminal = defaults.Value;
             return ChangeData();

@@ -22,8 +22,8 @@ namespace PkxDepartures
         {
             AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
         }) { Timeout = TimeSpan.FromSeconds(15) };
-        private readonly Dictionary<bool, Dictionary<string, string>> cityNames =
-            new Dictionary<bool, Dictionary<string, string>>();
+        private readonly Dictionary<bool, Dictionary<string, CityNames>> cityNames =
+            new Dictionary<bool, Dictionary<string, CityNames>>();
 
         internal async Task<List<FlapDeparture>> ReadAsync(bool? international, int hours, CancellationToken token)
         {
@@ -71,9 +71,9 @@ namespace PkxDepartures
                 return await ReadJsonAsync<FlightReply>(response).ConfigureAwait(false);
         }
 
-        private async Task<Dictionary<string, string>> ReadCitiesAsync(bool international, CancellationToken token)
+        private async Task<Dictionary<string, CityNames>> ReadCitiesAsync(bool international, CancellationToken token)
         {
-            Dictionary<string, string> names;
+            Dictionary<string, CityNames> names;
             lock (cityNames)
                 if (cityNames.TryGetValue(international, out names)) return names;
             string path = "/site_resource/flight/data/" + (international ? "int" : "dms") + "/city_list_search.json";
@@ -82,20 +82,17 @@ namespace PkxDepartures
                 Dictionary<string, CityList> lists;
                 using (var response = await client.GetAsync(Host + path, token).ConfigureAwait(false))
                     lists = await ReadJsonAsync<Dictionary<string, CityList>>(response).ConfigureAwait(false);
-                CityList ja, en;
-                if (lists == null || !lists.TryGetValue("ja", out ja) || !lists.TryGetValue("en", out en) ||
-                    ja == null || ja.items == null || en == null || en.items == null) return null;
-                var japanese = ja.items.Where(group => group != null && group.children != null)
-                    .SelectMany(group => group.children)
-                    .Where(city => city != null && !string.IsNullOrWhiteSpace(city.airportCode) && !string.IsNullOrWhiteSpace(city.text))
-                    .ToLookup(city => city.airportCode, city => city.text);
-                names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var city in en.items.Where(group => group != null && group.children != null).SelectMany(group => group.children))
-                {
-                    if (city == null || string.IsNullOrWhiteSpace(city.airportCode) || string.IsNullOrWhiteSpace(city.text)) continue;
-                    var label = japanese[city.airportCode].FirstOrDefault();
-                    if (label != null) names[Space.Replace(city.text, "")] = label;
-                }
+                if (lists == null || !lists.ContainsKey("en")) return null;
+                var japanese = CityIndex(lists, "ja");
+                var chinese = CityIndex(lists, "zh-Hans");
+                var korean = CityIndex(lists, "ko");
+                names = new Dictionary<string, CityNames>(StringComparer.OrdinalIgnoreCase);
+                foreach (var city in CityIndex(lists, "en"))
+                    names[Space.Replace(city.Value, "")] = new CityNames
+                    {
+                        Japanese = Lookup(japanese, city.Key), Chinese = Lookup(chinese, city.Key),
+                        Korean = Lookup(korean, city.Key)
+                    };
                 lock (cityNames) cityNames[international] = names;
                 return names;
             }
@@ -118,7 +115,7 @@ namespace PkxDepartures
             catch (InvalidOperationException ex) { throw new InvalidDataException("羽田机场数据格式异常", ex); }
         }
 
-        private static FlapDeparture MapFlight(FlightRow row, DateTime date, Dictionary<string, string> places)
+        private static FlapDeparture MapFlight(FlightRow row, DateTime date, Dictionary<string, CityNames> places)
         {
             string category = row.status == null ? "" : row.status.category;
             if (category == "departed") return null;
@@ -135,12 +132,8 @@ namespace PkxDepartures
             if (DateTime.TryParseExact(row.date.change_date + " " + row.change_time, "yyyy/MM/dd HH:mm",
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out revised) && revised != scheduled.DateTime)
                 estimate = new DateTimeOffset(revised, TokyoOffset);
-            string japanese = JapaneseName(row.area_name, places), english = row.area_name;
-            if (!string.IsNullOrWhiteSpace(row.via_area_name))
-            {
-                japanese = JapaneseName(row.via_area_name, places) + " / " + japanese;
-                english = row.via_area_name + " / " + english;
-            }
+            string japanese = Place(row, places, name => name.Japanese, true);
+            string english = string.IsNullOrWhiteSpace(row.via_area_name) ? row.area_name : row.via_area_name + " / " + row.area_name;
             string status = row.status == null ? "" : (row.status.text ?? "").Trim();
             string localStatus;
             switch (status.ToUpperInvariant())
@@ -165,13 +158,46 @@ namespace PkxDepartures
                 localStatus, status, string.Join("/", gate), confirmedRevision: estimate.HasValue);
             flight.International = row.flightType == "international" ? true :
                 row.flightType == "domestic" ? (bool?)false : null;
+            string terminal = row.terminal == null ? null : row.terminal.terminal;
+            flight.Terminal = string.IsNullOrWhiteSpace(terminal) || terminal.Trim() == "-" ? null : terminal.Trim();
+            flight.SharedNumbers = row.airlines.Skip(1).Where(item => item != null && !string.IsNullOrWhiteSpace(item.flightNumber))
+                .Select(item => Space.Replace(item.flightNumber, "").ToUpperInvariant())
+                .Where(number => number != flight.Number).Distinct().ToArray();
+            flight.DestinationZh = Place(row, places, name => name.Chinese, false);
+            flight.DestinationKo = Place(row, places, name => name.Korean, false);
             return flight;
         }
 
-        private static string JapaneseName(string english, Dictionary<string, string> places)
+        private sealed class CityNames { internal string Japanese, Chinese, Korean; }
+
+        private static Dictionary<string, string> CityIndex(Dictionary<string, CityList> lists, string language)
         {
-            string name;
-            return places != null && places.TryGetValue(Space.Replace(english, ""), out name) ? name : english;
+            CityList list;
+            var result = new Dictionary<string, string>();
+            if (lists.TryGetValue(language, out list) && list != null && list.items != null)
+                foreach (var city in list.items.Where(g => g != null && g.children != null).SelectMany(g => g.children))
+                    if (city != null && !string.IsNullOrWhiteSpace(city.airportCode) && !string.IsNullOrWhiteSpace(city.text))
+                        result[city.airportCode] = city.text;
+            return result;
+        }
+
+        private static string Lookup(Dictionary<string, string> index, string code)
+        {
+            string text;
+            return index.TryGetValue(code, out text) ? text : "";
+        }
+
+        private static string Place(FlightRow row, Dictionary<string, CityNames> places, Func<CityNames, string> select, bool fallback)
+        {
+            var segments = new List<string>();
+            foreach (string part in new[] { row.via_area_name, row.area_name }.Where(x => !string.IsNullOrWhiteSpace(x)))
+            {
+                CityNames names;
+                string label = places != null && places.TryGetValue(Space.Replace(part, ""), out names) ? select(names) : null;
+                if (string.IsNullOrEmpty(label) && !fallback) return "";
+                segments.Add(string.IsNullOrEmpty(label) ? part : label);
+            }
+            return string.Join(" / ", segments);
         }
 
         public void Dispose() { client.Dispose(); }
@@ -191,6 +217,7 @@ namespace PkxDepartures
             public string on_time { get; set; }
             public string change_time { get; set; }
             public FlightDate date { get; set; }
+            public FlightTerminal terminal { get; set; }
             public FlightStatus status { get; set; }
             public Carrier[] airlines { get; set; }
             public FlightOption[] options { get; set; }
@@ -208,6 +235,7 @@ namespace PkxDepartures
             public string category { get; set; }
         }
 
+        private sealed class FlightTerminal { public string terminal { get; set; } }
         private sealed class Carrier { public string flightNumber { get; set; } }
         private sealed class FlightOption
         {

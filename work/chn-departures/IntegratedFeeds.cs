@@ -44,7 +44,8 @@ namespace ChnDepartures
                 new FeedAirport("XMN", "厦门 · 高崎机场", Terminal("全部", xiamen), Terminal("T3", xiamen), Terminal("T4", xiamen)),
                 WithAllTerminals("HKG", "香港 · 赤鱲角機場", Entry("T1", Native("HKG", "HKG", "T1"))),
                 new FeedAirport("FRA", "法兰克福 · FRA", Terminal("全部", "FRA"), Terminal("T1", "FRA T1"), Terminal("T3", "FRA T3")),
-                new FeedAirport("HND", "东京 · 羽田机场", Terminal("全部", "HND-all")),
+                new FeedAirport("HND", "东京 · 羽田机场", Terminal("全部", "HND-all"), Terminal("T1", "HND-all"),
+                    Terminal("T2", "HND-all"), Terminal("T3", "HND-all")),
                 new FeedAirport("ITM", "大阪 · 伊丹机场", Terminal("全部", itami))
             };
         }

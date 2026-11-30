@@ -19,7 +19,7 @@ namespace PkxDepartures
 {
     internal enum ItamiLayout { Single, SideBySide, Stacked }
 
-    internal sealed class ItamiBoard : Control
+    internal sealed partial class ItamiBoard : Control
     {
         private const int WidthUnits = 1480, PreviewHeight = 738, PanelGap = 8;
         private const int FooterHeight = 25;
@@ -69,7 +69,7 @@ namespace PkxDepartures
         internal int WindowHours { get; private set; }
         private int PanelCount { get { return LayoutMode == ItamiLayout.Single ? 1 : 2; } }
         private int PageSize { get { return rowsPerPanel * PanelCount; } }
-        private int PageCount { get { return Math.Max(1, (flights.Count + PageSize - 1) / PageSize); } }
+        private int PageCount { get { return Haneda ? (HanedaPanelCount + PanelCount - 1) / PanelCount : Math.Max(1, (flights.Count + PageSize - 1) / PageSize); } }
         private bool JapaneseRows { get { return Source == null || Source.Zone.Id == "Tokyo Standard Time"; } }
 
         internal ItamiBoard()
@@ -122,6 +122,7 @@ namespace PkxDepartures
             page = 0;
             nextRefresh = DateTimeOffset.MinValue;
             flights.Clear();
+            hanedaSourceRows = null;
             snapshot.Clear();
             capitalSchedules.Clear();
             showingTomorrow = false;
@@ -140,6 +141,7 @@ namespace PkxDepartures
         internal async Task TickAsync()
         {
             var now = DateTimeOffset.UtcNow;
+            if (Haneda) TickHaneda(now);
             if (!Paused && CanTurn && now >= nextPage) Turn(1);
             if (now >= nextRefresh) await RefreshAsync();
         }
@@ -246,6 +248,7 @@ namespace PkxDepartures
 
         private void ShowPage(bool animate)
         {
+            if (Haneda) { PrepareHanedaPanels(); Invalidate(); return; }
             var next = new FlapDeparture[PageSize];
             int first = page * PageSize;
             flights.CopyTo(first, next, 0, Math.Min(PageSize, flights.Count - first));
@@ -302,6 +305,13 @@ namespace PkxDepartures
 
         private void Reflow(Size size, int firstFlight)
         {
+            if (Haneda)
+            {
+                rowsPerPanel = HanedaRows;
+                page = Math.Min(firstFlight / PageSize, PageCount - 1);
+                Invalidate();
+                return;
+            }
             if (size.Width <= PanelGap || size.Height <= FooterHeight + PanelGap)
             {
                 page = firstFlight / PageSize;
@@ -331,6 +341,7 @@ namespace PkxDepartures
 
         private void Render(Graphics g, Rectangle bounds)
         {
+            if (Haneda) { RenderHaneda(g, bounds); return; }
             if (bounds.Width <= PanelGap || bounds.Height <= FooterHeight + PanelGap) return;
             Reflow(bounds.Size, page * PageSize);
             var state = g.Save();
@@ -784,6 +795,7 @@ namespace PkxDepartures
                 smallFont.Dispose();
                 airlineImageAttributes.Dispose();
                 DropSurfaces();
+                foreach (var logo in hanedaLogos.Values) if (logo != null) logo.Dispose();
                 foreach (var logo in logos.Values) if (logo != null) logo.Dispose();
             }
             base.Dispose(disposing);

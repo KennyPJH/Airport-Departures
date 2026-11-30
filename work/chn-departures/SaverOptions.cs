@@ -170,6 +170,7 @@ namespace ChnDepartures
                 var choice = MainWindow.DefaultFeed(styleId);
                 airport.SelectedIndex = Array.FindIndex(airports, item => item.Id == choice.Key);
                 terminal.SelectedItem = choice.Value;
+                if (styleId == "FIDS-4") LoadCategories(true);
                 LoadLayouts(styleId, layouts[layout.SelectedIndex]);
             };
             UpdateMode();
