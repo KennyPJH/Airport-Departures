@@ -12,7 +12,8 @@ if (-not (Test-Path -LiteralPath $compiler)) {
 }
 
 Add-Type -AssemblyName System.Drawing
-$iconFile = Join-Path $source 'app.ico'
+New-Item -ItemType Directory -Path $destination -Force | Out-Null
+$iconFile = Join-Path $destination 'app.ico'
 $bitmap = [System.Drawing.Bitmap]::new(64, 64)
 $drawing = [System.Drawing.Graphics]::FromImage($bitmap)
 $blue = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(31, 45, 137))
@@ -51,15 +52,16 @@ finally {
     $bitmap.Dispose()
 }
 
-New-Item -ItemType Directory -Path $destination -Force | Out-Null
 $name = if ($ScreenSaver) { 'HKG Departures.scr' } else { 'HKG Departures.exe' }
 $executable = if ($OutputPath) { [IO.Path]::GetFullPath($OutputPath) } else { Join-Path $destination $name }
 $entryPoint = if ($ScreenSaver) { 'HkgDepartures.ScreenSaver' } else { 'HkgDepartures.Program' }
 $manifest = if ($ScreenSaver) { Join-Path $shared 'screen-saver.manifest' } else { Join-Path $source 'app.manifest' }
 $framework = Split-Path -Parent $compiler
-& $compiler /nologo /target:winexe /optimize+ /platform:anycpu /warnaserror+ /codepage:65001 `
-    "/out:$executable" "/main:$entryPoint" "/win32manifest:$manifest" "/win32icon:$iconFile" `
-    "/reference:$framework\System.Net.Http.dll" "/reference:$framework\System.Web.Extensions.dll" "$source\..\shared-departures\FlightDisplayRules.cs" `
-    "$source\Program.cs" "$source\BoardView.cs" "$source\FlightData.cs" "$shared\ScreenSaver.cs" "$shared\StatusFooterLayout.cs"
-if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE." }
+$arguments = @(
+    '/nologo', '/target:winexe', '/optimize+', '/platform:anycpu', '/warnaserror+', '/codepage:65001'
+    "/out:$executable", "/main:$entryPoint", "/win32manifest:$manifest", "/win32icon:$iconFile"
+    "/reference:$framework\System.Net.Http.dll", "/reference:$framework\System.Web.Extensions.dll", "$source\..\shared-departures\FlightDisplayRules.cs"
+    "$source\Program.cs", "$source\BoardView.cs", "$source\FlightData.cs", "$shared\ScreenSaver.cs", "$shared\StatusFooterLayout.cs"
+)
+& (Join-Path $shared 'Invoke-CSharpCompiler.ps1') -Compiler $compiler -Destination $destination -Arguments $arguments
 Get-Item -LiteralPath $executable

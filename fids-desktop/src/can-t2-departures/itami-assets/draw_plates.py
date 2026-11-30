@@ -17,25 +17,33 @@ PLATE_BACKGROUNDS = {
     "6E": "#28369c",
     "6J": "#c4d600",
     "7G": "#111111",
+    "7C": "#ff4f00",
+    "9G": "#d52027",
     "AA": "#364a5b",
     "AC": "#161616",
     "AF": "#051039",
     "AH": "#d40905",
+    "AI": "#b20d32",
     "AS": "#01426a",
     "AT": "#c10831",
     "B6": "#000063",
     "BA": "#005caa",
     "BC": "#052981",
+    "BS": "#18365a",
     "CI": "#0a2146",
     "CX": "#005d63",
     "DT": "#861727",
+    "DV": "#284587",
     "EK": "#d91e25",
+    "FD": "#e92329",
     "FV": "#d0112b",
     "FW": "#d40f7d",
     "GT": "#01408f",
     "HY": "#0e184f",
     "ID": "#9d1b45",
+    "IJ": "#ebf7f4",
     "JU": "#0e2040",
+    "K6": "#0057a4",
     "KC": "#172349",
     "KE": "#051766",
     "KL": "#0077ce",
@@ -45,13 +53,18 @@ PLATE_BACKGROUNDS = {
     "OD": "#9d1b45",
     "QF": "#e40000",
     "QR": "#662046",
+    "QV": "#133c73",
+    "SK": "#ffffff",
+    "SL": "#dc2926",
     "SQ": "#232e63",
     "SV": "#0a6937",
-    "TC": "#16374f",
+    "TC": "#ffffff",
     "TG": "#3d196e",
     "TK": "#19171c",
     "UO": "#6328b8",
     "VN": "#005878",
+    "WE": "#152344",
+    "ZE": "#d91f2a",
 }
 
 def compose_art(canvas, image, box):
@@ -72,6 +85,7 @@ def text(canvas, label, face, size, center_y, max_width):
     x = (SIZE[0] - (bounds[2] - bounds[0])) / 2
     y = center_y - (bounds[3] - bounds[1]) / 2
     draw.text((x - bounds[0], y - bounds[1]), label, fill=INK, font=font)
+
 
 
 def extend_side_bands(image):
@@ -193,6 +207,7 @@ def main():
     parser.add_argument("codes", nargs="*", help="airline codes to rebuild (default: all)")
     args = parser.parse_args()
     originals = {path.stem: path for path in ARTWORK.glob("*.png")}
+    originals["VZ"] = originals["VJ"]
 
     labels = {}
     for line in (HERE / "labels.tsv").read_text(encoding="utf-8").splitlines():

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -17,11 +18,9 @@ namespace ChnDepartures
             Style("PKX", "北京大兴"),
             Style("CAN_T2", "广州白云 T2"),
             Style("CAN_T3", "广州白云 T3"),
-            Style("XMN", "厦门高崎（原版）"),
+            Style("FIDS-0", "厦门高崎"),
             Style("HKG", "香港赤鱲角"),
-            Style("FIDS-0", "厦门高崎（FIDS）"),
-            Style("FIDS-1", "广州白云 T2（FIDS）"),
-            Style("FIDS-2", "法兰克福机械翻页"),
+            Style("FIDS-2", "法兰克福·FRA T1"),
             Style("FIDS-3", "伊丹机械翻页")
         };
         private const DisplayLayout PortraitTwo = (DisplayLayout)7;
@@ -34,7 +33,7 @@ namespace ChnDepartures
         private IntegratedFeeds integratedFeeds;
         private PkxDepartures.DepartureWindow integratedFids;
         private ContextMenuStrip integratedMenu;
-        private ToolStripMenuItem rendererOptions;
+        private ToolStripItem[] rendererItems = new ToolStripItem[0];
         private FeedAirport dataAirport;
         private string dataTerminal, styleId = "PEK_T3";
         private int windowHours = 4;
@@ -48,16 +47,46 @@ namespace ChnDepartures
             return new KeyValuePair<string, string>(id, name);
         }
 
+        internal static string ActiveStyleId(string style)
+        {
+            if (style == "XMN") return "FIDS-0";
+            if (style == "FIDS-1") return "CAN_T2";
+            return style;
+        }
+
+        internal static KeyValuePair<string, string> DefaultFeed(string style)
+        {
+            switch (style)
+            {
+                case "PEK_T3": return Style("PEK", "T3");
+                case "PEK_T2": return Style("PEK", "T2");
+                case "PKX": return Style("PKX", "全部");
+                case "CAN_T2": return Style("CAN", "T2");
+                case "CAN_T3": return Style("CAN", "T3");
+                case "FIDS-0": return Style("XMN", "全部");
+                case "HKG": return Style("HKG", "T1");
+                case "FIDS-2": return Style("FRA", "T1");
+                case "FIDS-3": return Style("ITM", "全部");
+                default: throw new ArgumentOutOfRangeException("style");
+            }
+        }
+
         private void InitializeIntegrated()
         {
-            integratedFeeds = new IntegratedFeeds();
-            integratedMenu = new ContextMenuStrip { Font = Footer.Font };
+            integratedFeeds = new IntegratedFeeds(testing);
+            integratedMenu = new ContextMenuStrip();
+            integratedMenu.Opening += (sender, args) =>
+            {
+                if (integratedFids != null) integratedFids.RefreshIntegratedMenuCommands();
+            };
+            Footer.AddIntegratedSelectors(integratedMenu.Font);
             Footer.Options.DropDown = integratedMenu;
             Footer.Airports.Text = "机场 / 数据源";
             Footer.Flights.Text = "航站楼";
             Display.ContextMenuStrip = integratedMenu;
-            dataAirport = testing ? integratedFeeds.Airports.Single(item => item.Id == "XMN-demo") : integratedFeeds.Airports[0];
-            dataTerminal = dataAirport.Terminals[0].Key;
+            var defaults = DefaultFeed(styleId);
+            dataAirport = integratedFeeds.Airports.Single(item => item.Id == (testing ? "XMN" : defaults.Key));
+            dataTerminal = testing ? dataAirport.Terminals[0].Key : defaults.Value;
         }
 
         private async void StartIntegrated() { await ChangeData(); }
@@ -75,21 +104,22 @@ namespace ChnDepartures
             try
             {
                 RemoveIntegratedRenderer();
+                wasUpdating = false;
                 if (IsFidsStyle)
                 {
                     integratedFids = new PkxDepartures.DepartureWindow(integratedFeeds.Fids);
                     integratedFids.MountIntegrated(saverMode ? null : integratedMenu, saverMode);
-                    await integratedFids.ConfigureIntegrated(FidsStyle, dataSource, windowHours, screenLayout);
+                    await integratedFids.ConfigureIntegrated(FidsStyle, dataSource, windowHours);
                     if (closing) return;
                     Display.Controls.Add(integratedFids);
+                    ApplyIntegratedLayout();
                     integratedFids.Show();
                 }
                 else
                 {
                     Module = new AirportModule(styleId, false);
                     bool displayInternational = dataAirport.HasCategories && international == true;
-                    if (styleId != "XMN")
-                        Module.Select(new FlightSelection("", styleId, "", "", displayInternational));
+                    Module.Select(new FlightSelection("", styleId, "", "", displayInternational));
                     LegacyFlightAdapter.Bind(Module, dataSource, windowHours, displayInternational);
                     Display.Controls.Add(Module.Window);
                     ApplyIntegratedLayout();
@@ -110,12 +140,12 @@ namespace ChnDepartures
 
         private bool IsFidsStyle { get { return styleId.StartsWith("FIDS-", StringComparison.Ordinal); } }
         private DisplayStyle FidsStyle { get { return (DisplayStyle)(styleId[5] - '0'); } }
+        private bool IsXiamenStyle { get { return styleId == "FIDS-0"; } }
 
         private bool SupportsIntegratedLayout(DisplayLayout layout)
         {
-            if (IsFidsStyle) return layout <= DisplayLayout.FourAcross && DisplaySettings.Supports(FidsStyle, layout);
+            if (IsFidsStyle) return layout > DisplayLayout.FourAcross ? IsXiamenStyle : DisplaySettings.Supports(FidsStyle, layout);
             if (styleId == "PEK_T2") return layout == DisplayLayout.Automatic;
-            if (styleId == "XMN") return layout == DisplayLayout.Automatic || layout == DisplayLayout.Single || PortraitLayouts.Contains(layout);
             return layout <= DisplayLayout.FourAcross && layout != DisplayLayout.Portrait && layout != DisplayLayout.Stacked;
         }
 
@@ -130,14 +160,16 @@ namespace ChnDepartures
         private void ApplyIntegratedLayout()
         {
             var layout = SupportsIntegratedLayout(screenLayout) ? screenLayout : DisplayLayout.Automatic;
-            if (integratedFids != null) { integratedFids.ChangeIntegratedLayout(layout); return; }
+            if (integratedFids != null)
+            {
+                int portraitPanels = Array.IndexOf(PortraitLayouts, layout) + 1;
+                integratedFids.ChangeIntegratedLayout(portraitPanels > 0 ? DisplayLayout.Portrait : layout, portraitPanels);
+                return;
+            }
             if (Module == null) return;
-            int portraitPanels = Array.IndexOf(PortraitLayouts, layout) + 1;
-            if (saverMode && layout == DisplayLayout.Automatic && styleId == "XMN" && Display.Width < Display.Height)
-                portraitPanels = 1;
-            int panels = portraitPanels > 0 ? portraitPanels : layout == DisplayLayout.Single ? 1 : layout == DisplayLayout.Across ? 2 :
+            int panels = layout == DisplayLayout.Single ? 1 : layout == DisplayLayout.Across ? 2 :
                 layout == DisplayLayout.FourAcross || styleId == "PEK_T2" ? 4 : 3;
-            Module.Restore(new ModulePreferences { Panels = panels, Portrait = portraitPanels > 0 });
+            Module.Restore(new ModulePreferences { Panels = panels });
         }
 
         private static void ClearOptions(ToolStripItemCollection items)
@@ -166,37 +198,29 @@ namespace ChnDepartures
 
         private void BuildIntegratedMenus()
         {
-            ClearOptions(Footer.Airports.DropDownItems);
-            ClearOptions(Footer.Flights.DropDownItems);
             ClearOptions(integratedMenu.Items);
-            AddDataAirports(Footer.Airports.DropDownItems);
-            AddDataTerminals(Footer.Flights.DropDownItems);
-            var styles = new ToolStripMenuItem("UI 版式");
-            foreach (var style in Styles)
-                styles.DropDownItems.Add(Option(style.Value, styleId == style.Key, () => SelectIntegratedStyle(style.Key)));
-            var airports = new ToolStripMenuItem("机场 / 数据源");
-            AddDataAirports(airports.DropDownItems);
-            var terminal = new ToolStripMenuItem("航站楼");
-            AddDataTerminals(terminal.DropDownItems);
-            var categories = new ToolStripMenuItem("航班类别") { Enabled = dataAirport.HasCategories };
-            categories.DropDownItems.Add(Option("全部", !international.HasValue, () => SelectIntegratedCategory(null)));
-            categories.DropDownItems.Add(Option("国内", international == false, () => SelectIntegratedCategory(false)));
-            categories.DropDownItems.Add(Option("国际 / 港澳台", international == true, () => SelectIntegratedCategory(true)));
-            var window = new ToolStripMenuItem("时间窗");
-            foreach (int hours in DisplaySettings.HourOptions)
-                window.DropDownItems.Add(Option(hours + " 小时", windowHours == hours, () => SelectIntegratedHours(hours)));
-            var layouts = new ToolStripMenuItem("屏幕布局");
-            var choices = Enum.GetValues(typeof(DisplayLayout)).Cast<DisplayLayout>();
-            if (styleId == "XMN") choices = choices.Concat(PortraitLayouts.Skip(1));
-            foreach (DisplayLayout layout in choices)
+            AddIntegratedSelector(Footer.Styles, items =>
             {
-                if (!SupportsIntegratedLayout(layout)) continue;
-                layouts.DropDownItems.Add(Option(LayoutLabel(layout), screenLayout == layout ||
-                    (layout == DisplayLayout.Automatic && !SupportsIntegratedLayout(screenLayout)), () => SelectIntegratedLayout(layout)));
-            }
+                foreach (var style in Styles)
+                    items.Add(Option(style.Value, styleId == style.Key, () => SelectIntegratedStyle(style.Key)));
+            });
+            AddIntegratedSelector(Footer.Airports, AddDataAirports);
+            AddIntegratedSelector(Footer.Flights, AddDataTerminals);
+            Footer.Categories.Enabled = dataAirport.HasCategories;
+            AddIntegratedSelector(Footer.Categories, items =>
+            {
+                items.Add(Option("全部", !international.HasValue, () => SelectIntegratedCategory(null)));
+                items.Add(Option("国内", international == false, () => SelectIntegratedCategory(false)));
+                items.Add(Option("国际 / 港澳台", international == true, () => SelectIntegratedCategory(true)));
+            });
+            AddIntegratedSelector(Footer.TimeWindow, items =>
+            {
+                foreach (int hours in DisplaySettings.HourOptions)
+                    items.Add(Option(hours + " 小时", windowHours == hours, () => SelectIntegratedHours(hours)));
+            });
+            AddIntegratedSelector(Footer.Layouts, AddIntegratedLayouts);
             hostFull = Option("全屏", FullScreen, () => { ToggleFullScreen(); return Task.FromResult(0); });
             hostPin = Option("置顶", TopMost, () => { TopMost = !TopMost; UpdateIntegratedFooter(); return Task.FromResult(0); });
-            integratedMenu.Items.AddRange(new ToolStripItem[] { styles, airports, terminal, categories, window, layouts });
             if (Module != null)
             {
                 foreach (string name in new[] { "panelCountItem", "layoutMenu", "panelsMenu" })
@@ -204,12 +228,46 @@ namespace ChnDepartures
                     var old = AirportModule.Get(Module.Window, name) as ToolStripItem;
                     if (old != null) Module.Menu.Items.Remove(old);
                 }
-                rendererOptions = new ToolStripMenuItem("原版显示选项") { DropDown = Module.Menu };
-                integratedMenu.Items.Add(rendererOptions);
+                AirportModule.RemoveExtraSeparators(Module.Menu.Items);
+                rendererItems = Module.Menu.Items.Cast<ToolStripItem>().ToArray();
+                if (rendererItems.Length != 0) integratedMenu.Items.Add(new ToolStripSeparator());
+                foreach (var item in rendererItems)
+                {
+                    Module.Menu.Items.Remove(item);
+                    integratedMenu.Items.Add(item);
+                }
+            }
+            else if (integratedFids != null)
+            {
+                integratedMenu.Items.Add(new ToolStripSeparator());
+                integratedFids.MoveIntegratedMenuCommands(integratedMenu);
             }
             integratedMenu.Items.Add(new ToolStripSeparator());
             integratedMenu.Items.Add(hostPin);
             integratedMenu.Items.Add(hostFull);
+            UnifiedFooter.ApplyMenuFont(integratedMenu.Items, integratedMenu.Font);
+        }
+
+        private void AddIntegratedSelector(ToolStripDropDownButton button, Action<ToolStripItemCollection> populate)
+        {
+            ClearOptions(button.DropDownItems);
+            populate(button.DropDownItems);
+            UnifiedFooter.ApplyMenuFont(button.DropDownItems, integratedMenu.Font);
+            var menu = new ToolStripMenuItem(button.Text) { Enabled = button.Enabled };
+            populate(menu.DropDownItems);
+            integratedMenu.Items.Add(menu);
+        }
+
+        private void AddIntegratedLayouts(ToolStripItemCollection items)
+        {
+            var choices = Enum.GetValues(typeof(DisplayLayout)).Cast<DisplayLayout>();
+            if (IsXiamenStyle) choices = choices.Concat(PortraitLayouts.Skip(1));
+            foreach (DisplayLayout layout in choices)
+            {
+                if (!SupportsIntegratedLayout(layout)) continue;
+                items.Add(Option(LayoutLabel(layout), screenLayout == layout ||
+                    (layout == DisplayLayout.Automatic && !SupportsIntegratedLayout(screenLayout)), () => SelectIntegratedLayout(layout)));
+            }
         }
 
         private Task SelectDataAirport(FeedAirport airport)
@@ -231,8 +289,11 @@ namespace ChnDepartures
         private Task SelectIntegratedStyle(string style)
         {
             if (switching || closing || styleId == style) return Task.FromResult(0);
+            var defaults = DefaultFeed(style);
             styleId = style;
-            return ShowIntegratedStyle();
+            dataAirport = integratedFeeds.Airports.Single(airport => airport.Id == defaults.Key);
+            dataTerminal = defaults.Value;
+            return ChangeData();
         }
 
         private Task SelectIntegratedCategory(bool? category)
@@ -254,7 +315,9 @@ namespace ChnDepartures
             if (switching || closing || !SupportsIntegratedLayout(layout) || screenLayout == layout) return Task.FromResult(0);
             screenLayout = layout;
             ApplyIntegratedLayout();
-            foreach (ToolStripMenuItem item in ((ToolStripMenuItem)integratedMenu.Items[5]).DropDownItems)
+            var rightClickLayouts = (ToolStripMenuItem)integratedMenu.Items[5];
+            foreach (var item in rightClickLayouts.DropDownItems.Cast<ToolStripMenuItem>()
+                .Concat(Footer.Layouts.DropDownItems.Cast<ToolStripMenuItem>()))
                 item.Checked = item.Text == LayoutLabel(layout);
             return Task.FromResult(0);
         }
@@ -263,15 +326,15 @@ namespace ChnDepartures
         {
             if (closing || saverMode || dataSource == null) return;
             Footer.Identity.Text = dataAirport.Label + (dataTerminal == "全部" ? "" : " · " + dataTerminal);
-            Footer.Clock.Text = dataSource.LocalTime(DateTimeOffset.UtcNow).ToString("HH:mm 'UTC'zzz");
-            if (integratedFids != null) Footer.UpdateStatus.Text = integratedFids.IntegratedStatus;
-            else if (Module != null)
-            {
-                var status = Module.Status();
-                Footer.UpdateStatus.Text = status.Failed ? "上次数据" : status.Updating ? "正在更新" :
-                    status.Updated.HasValue ? "更新 " + status.Updated.Value.ToString("HH:mm:ss") : "等待数据";
-            }
-            Footer.UpdateStatus.ToolTipText = dataSource.Live ? "机场航班数据" : "样例数据";
+            var now = dataSource.LocalTime(DateTimeOffset.UtcNow);
+            var offset = now.Offset.Duration();
+            Footer.Clock.Text = now.ToString("HH:mm", CultureInfo.InvariantCulture) + " UTC" + (now.Offset.Ticks < 0 ? "-" : "+") +
+                offset.Hours.ToString(CultureInfo.InvariantCulture) +
+                (offset.Minutes == 0 ? "" : ":" + offset.Minutes.ToString("00", CultureInfo.InvariantCulture));
+            var status = integratedFids != null ? integratedFids.ReadIntegratedStatus() :
+                Module != null ? Module.Status(dataSource.Zone) : new ModuleStatus { Updating = true };
+            status.Demo = !dataSource.Live;
+            UpdateFooterStatus(status, now.DateTime);
             if (hostFull != null) { hostFull.Checked = FullScreen; hostFull.Text = FullScreen ? "退出全屏" : "全屏"; }
             if (hostPin != null) hostPin.Checked = TopMost;
             Footer.ArrangeItems();
@@ -332,29 +395,24 @@ namespace ChnDepartures
             Dock = DockStyle.Fill;
             Footer.Hide();
             Display.ContextMenuStrip = null;
-            styleId = profile.Style;
+            styleId = ActiveStyleId(profile.Style);
             dataAirport = integratedFeeds.Airports.Single(airport => airport.Id == profile.Airport);
             dataTerminal = profile.Terminal;
             windowHours = profile.Hours;
             screenLayout = profile.Layout;
             international = null;
-            Display.SizeChanged += (sender, args) =>
-            {
-                if (Module != null && styleId == "XMN" && screenLayout == DisplayLayout.Automatic)
-                    ApplyIntegratedLayout();
-            };
         }
 
         private void RemoveIntegratedRenderer()
         {
-            if (rendererOptions != null)
-            {
-                rendererOptions.DropDown = new ToolStripDropDown();
-                rendererOptions.Dispose();
-                rendererOptions = null;
-            }
             if (Module != null)
             {
+                foreach (var item in rendererItems)
+                {
+                    integratedMenu.Items.Remove(item);
+                    Module.Menu.Items.Add(item);
+                }
+                rendererItems = new ToolStripItem[0];
                 Module.Window.ContextMenuStrip = null;
                 Module.Board.ContextMenuStrip = null;
                 Module.DisposeForSaver();
@@ -362,6 +420,7 @@ namespace ChnDepartures
             }
             if (integratedFids != null)
             {
+                integratedFids.MoveIntegratedMenuCommands(null);
                 integratedFids.Dispose();
                 integratedFids = null;
             }

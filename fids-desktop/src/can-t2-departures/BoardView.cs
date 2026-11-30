@@ -425,7 +425,11 @@ namespace PkxDepartures
 #else
             var mark = new RectangleF(cell.X, cell.Y + 10, 29, 24);
 #endif
-            if (logo != null)
+            var shared = logo == null ? AirportBoards.AirlineLogos.Mark(code.Airline) :
+                AirportBoards.AirlineLogos.PreferredMark(code.Airline);
+            if (shared != null)
+                AirportBoards.AirlineLogos.Draw(g, shared, mark);
+            else if (logo != null)
             {
                 RectangleF source;
                 using(var clean=typeof(BoardView).Assembly.GetManifestResourceStream("Can.Symbol."+code.Airline+".png"))

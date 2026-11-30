@@ -376,7 +376,11 @@ namespace PekDepartures
 #else
             var mark = new RectangleF(cell.X, cell.Y + 10, 29, 24);
 #endif
-            if (logo != null)
+            var shared = logo == null ? AirportBoards.AirlineLogos.Badge(code.Airline) :
+                AirportBoards.AirlineLogos.PreferredBadge(code.Airline);
+            if (shared != null)
+                AirportBoards.AirlineLogos.Draw(g, shared, mark);
+            else if (logo != null)
             {
                 DrawAirlineBadge(g, code.Airline, logo, mark);
             }

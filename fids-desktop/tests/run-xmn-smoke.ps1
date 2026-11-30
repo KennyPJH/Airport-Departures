@@ -100,8 +100,13 @@ try {
     $nh = $loadLogo.Invoke($xmn, @('NH'))
     $nhImage = $nh.GetType().GetField('Image', $flags).GetValue($nh)
     if ($nhImage.Width -ne 512 -or $nhImage.Height -ne 131) { throw 'ANA wordmark proportions changed.' }
-    $fill = $boardType.GetMethod('BadgeFill', [Reflection.BindingFlags]'Static, NonPublic')
-    if ($fill.Invoke($null, @('SC')) -lt 0.98) { throw 'Shandong emblem does not fill its circle.' }
+    $logos = $assembly.GetType('AirportBoards.AirlineLogos', $true)
+    $badge = $logos.GetMethod('Badge', [Reflection.BindingFlags]'Static, NonPublic')
+    $shandong = $badge.Invoke($null, @('SC'))
+    if (!$shandong -or $shandong.Width -ne 128 -or $shandong.Height -ne 128 -or
+        $shandong.GetPixel(0, 0).A -ne 0 -or $shandong.GetPixel(64, 64).A -ne 255) {
+        throw 'The shared Shandong badge is missing or lacks its circular alpha mask.'
+    }
     $demo = $xmn.GetType().GetProperty('Demo', $flags)
     $key = $windowType.GetMethod('ProcessCmdKey', $flags)
     $fra = $windowType.GetField('fra', $flags).GetValue($window)

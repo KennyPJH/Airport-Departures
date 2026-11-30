@@ -60,7 +60,7 @@ namespace PkxDepartures
         }
 
         internal static async Task<List<Flight>> ReadAsync(HttpClient client, DateTimeOffset now, CancellationToken token,
-            bool terminalOnly = false, int windowHours = 2)
+            int? terminal = null, int windowHours = 2)
         {
             return await ReadAsync(now, async (url, cancellation) => {
                 using (var request = new HttpRequestMessage(HttpMethod.Get, url))
@@ -72,11 +72,11 @@ namespace PkxDepartures
                         return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                     }
                 }
-            }, token, terminalOnly, windowHours).ConfigureAwait(false);
+            }, token, terminal, windowHours).ConfigureAwait(false);
         }
 
         internal static async Task<List<Flight>> ReadAsync(DateTimeOffset now,
-            Func<string, CancellationToken, Task<string>> fetch, CancellationToken token, bool terminalOnly = false, int windowHours = 2)
+            Func<string, CancellationToken, Task<string>> fetch, CancellationToken token, int? terminal = null, int windowHours = 2)
         {
             var queryStart = now.AddMinutes(-15);
             var start = queryStart;
@@ -86,13 +86,13 @@ namespace PkxDepartures
             var tomorrow = new DateTimeOffset(localDay.AddDays(1), Zone.GetUtcOffset(localDay.AddDays(1)));
             var firstPage = await ReadPageAsync(queryStart, 1, fetch, token).ConfigureAwait(false);
             bool morningPreview = false;
-            bool dayStarted = firstPage.data.Where(row => IsAirInScope(row, terminalOnly))
+            bool dayStarted = firstPage.data.Where(row => IsAirInScope(row, terminal))
                 .Select(Scheduled).Any(time => time >= midnight && time <= now);
             if (!dayStarted)
             {
                 // Verify against the start of the local service day. A midday gap is not a new first flight.
                 var first = await FirstDepartureAsync(midnight, tomorrow, queryStart, firstPage,
-                    fetch, token, terminalOnly).ConfigureAwait(false);
+                    fetch, token, terminal).ConfigureAwait(false);
                 if (first.HasValue && first.Value > now)
                 {
                     morningPreview = true;
@@ -111,7 +111,7 @@ namespace PkxDepartures
                     var time = Scheduled(row);
                     bool tooLate = time > end || (morningPreview && time >= tomorrow);
                     beyondWindow |= tooLate;
-                    if (time < start || tooLate || !InScope(row, terminalOnly)) continue;
+                    if (time < start || tooLate || !InScope(row, terminal)) continue;
                     var number = Code(row.fnr);
                     if (number.Length == 0 || string.IsNullOrWhiteSpace(row.apname))
                         throw new FormatException("Incomplete FRA departure row.");
@@ -140,7 +140,7 @@ namespace PkxDepartures
 
         private static async Task<DateTimeOffset?> FirstDepartureAsync(DateTimeOffset midnight, DateTimeOffset tomorrow,
             DateTimeOffset queryStart, Page firstPage, Func<string, CancellationToken, Task<string>> fetch,
-            CancellationToken token, bool terminalOnly)
+            CancellationToken token, int? terminal)
         {
             var searchStart = queryStart <= midnight ? queryStart : midnight;
             for (int index = 1; index <= MaxPages; index++)
@@ -154,7 +154,7 @@ namespace PkxDepartures
                 {
                     var time = Scheduled(row);
                     nextDay |= time >= tomorrow;
-                    if (time >= midnight && time < tomorrow && IsAirInScope(row, terminalOnly) &&
+                    if (time >= midnight && time < tomorrow && IsAirInScope(row, terminal) &&
                         (!first.HasValue || time < first.Value)) first = time;
                 }
                 if (first.HasValue || nextDay || index >= page.maxpage.Value) return first;
@@ -181,14 +181,15 @@ namespace PkxDepartures
             return time;
         }
 
-        private static bool InScope(Entry row, bool terminalOnly)
+        private static bool InScope(Entry row, int? terminal)
         {
-            return !terminalOnly || (row.terminal == "1" && row.ac != "TRS");
+            return !terminal.HasValue || (row.ac != "TRS" &&
+                (row.terminal ?? "").Trim().TrimStart('T', 't') == terminal.Value.ToString(CultureInfo.InvariantCulture));
         }
 
-        private static bool IsAirInScope(Entry row, bool terminalOnly)
+        private static bool IsAirInScope(Entry row, int? terminal)
         {
-            return row != null && row.ac != "TRS" && InScope(row, terminalOnly);
+            return row != null && row.ac != "TRS" && InScope(row, terminal);
         }
 
         private static Page ParsePage(string json, int index)

@@ -60,8 +60,8 @@ namespace PkxDepartures
         private readonly HttpClient fra = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
         private readonly bool shareFraReads;
         private readonly CancellationTokenSource closing = new CancellationTokenSource();
-        private readonly Dictionary<Tuple<bool, int>, Tuple<DateTimeOffset, Task<List<FraFeed.Flight>>>> fraReads =
-            new Dictionary<Tuple<bool, int>, Tuple<DateTimeOffset, Task<List<FraFeed.Flight>>>>();
+        private readonly Dictionary<Tuple<int?, int>, Tuple<DateTimeOffset, Task<List<FraFeed.Flight>>>> fraReads =
+            new Dictionary<Tuple<int?, int>, Tuple<DateTimeOffset, Task<List<FraFeed.Flight>>>>();
         private readonly BeijingFeed beijing = new BeijingFeed();
         private readonly HanedaFeed haneda = new HanedaFeed();
         private readonly ItamiFeed itami = new ItamiFeed();
@@ -121,10 +121,10 @@ namespace PkxDepartures
                     (hours, token) => haneda.ReadAsync(null, hours, token), refreshMinutes: 5, id: "HND-all"),
                 new FlapSource("大阪伊丹 · ITM（实时 · AirportsBoard）", "ITM", "Tokyo Standard Time",
                     (hours, token) => itami.ReadAsync(token), refreshMinutes: 5),
-                new FlapSource("法兰克福 · FRA T1", "FRA T1", "W. Europe Standard Time",
-                    (hours, token) => ReadFra(true, hours, token), windowed: true),
+                FraTerminalSource(1),
+                FraTerminalSource(3),
                 new FlapSource("法兰克福 · FRA（全部）", "FRA", "W. Europe Standard Time",
-                    (hours, token) => ReadFra(false, hours, token), windowed: true)
+                    (hours, token) => ReadFra(null, hours, token), windowed: true)
             };
         }
 
@@ -148,21 +148,28 @@ namespace PkxDepartures
                 }, false, id: selected.Id + "-preview");
         }
 
-        private async Task<List<FlapDeparture>> ReadFra(bool terminalOnly, int hours, CancellationToken token)
+        private FlapSource FraTerminalSource(int terminal)
+        {
+            string code = "FRA T" + terminal;
+            return new FlapSource("法兰克福 · " + code, code, "W. Europe Standard Time",
+                (hours, token) => ReadFra(terminal, hours, token), windowed: true);
+        }
+
+        private async Task<List<FlapDeparture>> ReadFra(int? terminal, int hours, CancellationToken token)
         {
             var now = DateTimeOffset.UtcNow;
             if (!shareFraReads)
-                return (await FraFeed.ReadAsync(fra, now, token, terminalOnly, hours).ConfigureAwait(false)).Select(FromFra).ToList();
+                return (await FraFeed.ReadAsync(fra, now, token, terminal, hours).ConfigureAwait(false)).Select(FromFra).ToList();
 
             Task<List<FraFeed.Flight>> read;
             lock (fraReads)
             {
-                var key = Tuple.Create(terminalOnly, hours);
+                var key = Tuple.Create(terminal, hours);
                 Tuple<DateTimeOffset, Task<List<FraFeed.Flight>>> previous;
                 if (!fraReads.TryGetValue(key, out previous) || previous.Item2.IsCanceled || previous.Item2.IsFaulted ||
                     (previous.Item2.IsCompleted && now - previous.Item1 >= TimeSpan.FromSeconds(45)))
                 {
-                    read = FraFeed.ReadAsync(fra, now, closing.Token, terminalOnly, hours);
+                    read = FraFeed.ReadAsync(fra, now, closing.Token, terminal, hours);
                     fraReads[key] = Tuple.Create(now, read);
                 }
                 else read = previous.Item2;

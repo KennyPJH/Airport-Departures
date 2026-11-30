@@ -25,8 +25,24 @@ https://api.baiyunairport.top/flight-info/queryDisplayScreen
 
 XMN
 https://www.xiamenairport.com.cn/hbxx/hbxx.aspx
-入口：work/xmn-departures/XmnFeed.cs。
+整合版入口：fids-desktop/src/can-t2-departures/XmnFeed.cs。
+原版轮播入口：work/xmn-departures/XmnFeed.cs。
 读取官网HTML并解析，按T3国内、T3国际/港澳台、T4国内分组。
+
+FRA
+https://www.frankfurt-airport.com/de/_jcr_content.flights.json/filter
+入口：fids-desktop/src/can-t2-departures/FraFeed.cs。
+按法兰克福当地时间读取分页数据。可选T1、T3，全部范围含铁路联运。
+
+HND
+https://tokyo-haneda.com/en/app/api/v2/flight/search
+入口：fids-desktop/src/can-t2-departures/HanedaFeed.cs。
+按羽田机场的国内、国际出发查询读取并合并。
+
+ITM
+https://airportsboard.live/api/flights/ITM?direction=departures&locale=ja
+入口：fids-desktop/src/can-t2-departures/ItamiFeed.cs。
+数据来自 AirportsBoard，读取伊丹出发航班。
 
 使用方式
 上述模块现有读取代码无需用户提供API密钥，但服务可能发生限流、停机、字段调整或访问策略变化。

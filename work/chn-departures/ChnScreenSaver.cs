@@ -132,7 +132,7 @@ namespace ChnDepartures
                     screens.Add(display.Device, surface);
                     surface.Show();
                     var profile = profiles.Get(display.Device);
-                    if (profile != null) surface.ShowProfile(profile);
+                    if (profile != null) surface.ShowProfile(profile, testing);
                 }
                 if (surface.Bounds != display.Bounds) surface.Bounds = display.Bounds;
             }
@@ -187,9 +187,9 @@ namespace ChnDepartures
         readonly IntPtr parent;internal Bitmap Frame,Outgoing;internal float Progress;
         internal MainWindow CustomDisplay { get; private set; }
         internal SaverSurface(IntPtr parent){this.parent=parent;FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;AutoScaleMode=AutoScaleMode.None;DoubleBuffered=true;BackColor=Color.Black;if(parent==IntPtr.Zero)TopMost=true;else TopLevel=false;}
-        internal void ShowProfile(SaverProfile profile)
+        internal void ShowProfile(SaverProfile profile, bool testing)
         {
-            CustomDisplay = new MainWindow(integrated: true);
+            CustomDisplay = new MainWindow(testing: testing, integrated: true);
             CustomDisplay.SetSaverProfile(profile);
             Controls.Add(CustomDisplay);
             CustomDisplay.Show();

@@ -1,7 +1,9 @@
 ﻿using System;
+using System.Collections;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Windows.Forms;
@@ -86,6 +88,74 @@ namespace ChnDepartures
             }
             Check(Directory.Exists(root), "Build root missing");
         }
+        private static void CheckPekDestinationLanguages()
+        {
+            using (var module = new AirportModule("PEK_T3", true))
+            using (var image = new Bitmap(1000, 246))
+            using (var graphics = Graphics.FromImage(image))
+            {
+                var assembly = AirportModule.AssemblyFor("PEK_T3");
+                var feedType = assembly.GetType("PekDepartures.AirportFeed", true);
+                var rawType = assembly.GetType("PekDepartures.PekFlight", true);
+                var rowType = assembly.GetType("PekDepartures.BoardRow", true);
+                var convert = typeof(LegacyFlightAdapter).GetMethod("ConvertRow", BindingFlags.Static | BindingFlags.NonPublic);
+                var source = new PkxDepartures.FlapSource("Test data", "PEK", "China Standard Time", null, false);
+                var examples = new[]
+                {
+                    new { Code = "SIN", Number = "CA975", Chinese = "新加坡", English = "Singapore", Native = "Singapore", Locale = "en" },
+                    new { Code = "KHI", Number = "CA945", Chinese = "卡拉奇", English = "Karachi", Native = "کراچی", Locale = "ur" },
+                    new { Code = "ISB", Number = "CA946", Chinese = "伊斯兰堡", English = "Islamabad", Native = "اسلام آباد", Locale = "ur" }
+                };
+                AirportModule.Set(module.Board, "nativeLanguage", true);
+                AirportModule.Set(module.Board, "drawingInternational", true);
+                using (var feed = (IDisposable)Activator.CreateInstance(feedType, true))
+                {
+                    for (int i = 0; i < examples.Length; i++)
+                    {
+                        var example = examples[i];
+                        var raw = Activator.CreateInstance(rawType, true);
+                        foreach (var value in new[] { "dep_airport=PEK", "dep_terminal=T3", "flight_mvin=D", "flight_line=I",
+                            "flight_no=" + example.Number, "arr_airport=" + example.Code, "plan_dep_time=2026-11-30 11:00",
+                            "flight_status_desc=正在登机" })
+                        {
+                            string[] parts = value.Split('=');
+                            rawType.GetProperty(parts[0]).SetValue(raw, parts[1], null);
+                        }
+                        var rawFlights = Array.CreateInstance(rawType, 1);
+                        rawFlights.SetValue(raw, 0);
+                        var parsed = ((IList)AirportModule.Call(feed, "Parse", rawFlights))[0];
+                        var row = PkxDepartures.ItamiSources.Make(example.Number, "CA",
+                            DateTimeOffset.Now, example.Chinese, example.English, null, "正在登机", "Boarding", "E15");
+                        row.Original = parsed;
+                        var flight = convert.Invoke(null, new object[] { row, parsed.GetType(), source, true, false });
+                        Check(IntegratedFeeds.Value(flight, "NativeDestination") == example.Native &&
+                            IntegratedFeeds.Value(flight, "Locale") == example.Locale, example.Code + " PEK third language survives the adapter");
+                        Check(IntegratedFeeds.Value(parsed, "Destination") == example.Chinese &&
+                            IntegratedFeeds.Value(parsed, "EnglishDestination") == example.English, example.Code + " bilingual names");
+
+                        // Exercise the renderer with a differently labelled external feed.
+                        if (example.Code != "ISB")
+                        {
+                            row.Original = null;
+                            row.Destination = example.Code == "SIN" ? "シンガポール" : "Karachi";
+                            row.English = example.English.ToUpperInvariant() + "(" + example.Code + ")";
+                            flight = convert.Invoke(null, new object[] { row, parsed.GetType(), source, true, false });
+                        }
+                        var boardRow = Activator.CreateInstance(rowType, true);
+                        AirportModule.Set(boardRow, "Flight", flight);
+                        AirportModule.Call(module.Board, "DrawRow", graphics, boardRow, 78f * i, true, 0L);
+                        var cache = (IDictionary)AirportModule.Get(module.Board, "textLayouts");
+                        var layout = cache[Tuple.Create(example.Native, (Font)AirportModule.Get(module.Board, "yahei"))];
+                        Check(layout != null, example.Code + " drew the expected destination");
+                        var run = ((Array)AirportModule.Get(layout, "Runs")).GetValue(0);
+                        Check((bool)AirportModule.Get(run, "RightToLeft") == (example.Locale == "ur") &&
+                            ((RectangleF)AirportModule.Get(run, "Ink")).Width > 0, example.Code + " script layout");
+                    }
+                }
+                image.Save(Path.Combine(output, "pek-t3-destination-languages.png"));
+            }
+        }
+
         [STAThread] private static int Main(string[] args)
         {
             output = args[0]; Directory.CreateDirectory(output);
@@ -101,6 +171,8 @@ namespace ChnDepartures
                     return 0;
                 }
                 ModuleHashes(args[1]);
+                CheckPekDestinationLanguages();
+                AirlineLogoChecks.Run(output);
                 ChnSaverChecks.Run(output);
                 using (var window = new MainWindow(true))
                 {
@@ -188,7 +260,7 @@ namespace ChnDepartures
                     for (int row = 0; row < 4; row++) Check(icon.GetPixel(47 * 4, (9 + row * 14) * 4).ToArgb() == expected[row].ToArgb(), "Four-colour icon row " + row);
                 }
                 MainWindow.CheckIntegrated(output);
-                File.WriteAllText(Path.Combine(output, "result.txt"), "PASS: original seven modules and 14 schedules, original saver rotation, all 11 styles in one window, independent source/terminal/time/layout, cross-source rendering and fullscreen.\r\n");
+                File.WriteAllText(Path.Combine(output, "result.txt"), "PASS: original seven modules and 14-entry saver rotation, nine integrated styles with default airport and terminal, independent source overrides, top-level menu commands, cross-source rendering and fullscreen.\r\n");
                 return 0;
             }
             catch (Exception error)

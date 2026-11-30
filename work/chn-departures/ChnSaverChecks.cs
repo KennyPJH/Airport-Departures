@@ -63,30 +63,38 @@ namespace ChnDepartures
             {
                 string path = Path.Combine(output, "saver-check-profiles.tsv");
                 var saved = new SaverProfiles();
-                var profile = new SaverProfile("FIDS-2", "XMN-demo", "T3", 8, DisplayLayout.Single);
+                var profile = new SaverProfile("FIDS-2", "XMN", "T3", 8, DisplayLayout.Single);
                 saved.Set("demo-1", profile);
                 saved.Set("disconnected", new SaverProfile("FIDS-3", "ITM-demo", "全部", 2, DisplayLayout.Stacked));
                 saved.Save(path);
-                File.AppendAllText(path, "malformed\ninvalid\tFIDS-2\tXMN-demo\tT9\t4\t0\n");
+                File.AppendAllText(path, "malformed\ninvalid\tFIDS-2\tXMN-demo\tT9\t4\t0\n" +
+                    "old-xmn\tXMN\tXMN-demo\tT4\t6\t9\nold-can\tFIDS-1\tXMN-demo\tT3\t4\t0\n");
                 var loaded = SaverProfiles.Load(path, feeds);
                 var recovered = loaded.Get("DEMO-1");
                 Check(recovered.Style == profile.Style && recovered.Airport == profile.Airport &&
                     recovered.Terminal == profile.Terminal && recovered.Hours == profile.Hours &&
                     recovered.Layout == profile.Layout, "Screen profile round trip");
                 Check(loaded.Get("invalid") == null && loaded.Get("new-screen") == null, "Unknown profile falls back to rotation");
+                Check(loaded.Get("old-xmn").Style == "FIDS-0" && loaded.Get("old-xmn").Terminal == "T4" &&
+                    loaded.Get("old-xmn").Layout == (DisplayLayout)9 && loaded.Get("old-xmn").Airport == "XMN",
+                    "Old Xiamen style and demo source migrate with their settings");
+                Check(loaded.Get("old-can").Style == "CAN_T2" && loaded.Get("old-can").Airport == "XMN" &&
+                    loaded.Get("disconnected").Airport == "ITM", "Old profiles use the corresponding live airports");
                 using (var rotation = new SaverOptionPanel(feeds.Airports, null))
                 using (var custom = new SaverOptionPanel(feeds.Airports, recovered))
                 {
                     Func<SaverOptionPanel, string, ComboBox> choice = (panel, name) =>
                         panel.Controls.OfType<ComboBox>().Single(item => item.AccessibleName == name);
                     Check(rotation.Profile() == null && !choice(rotation, "UI 版式").Enabled, "Default options stay in rotation");
+                    Check(choice(custom, "机场 / 数据源").Items.Cast<string>().All(item => !item.Contains("演示")) &&
+                        choice(custom, "机场 / 数据源").Items.Count == 8, "Only real airports are selectable in saver profiles");
                     choice(custom, "UI 版式").SelectedIndex = Array.FindIndex(MainWindow.Styles, item => item.Key == "FIDS-3");
                     var changed = custom.Profile();
-                    Check(changed.Style == "FIDS-3" && changed.Airport == recovered.Airport && changed.Terminal == recovered.Terminal &&
-                        changed.Hours == recovered.Hours && changed.Layout == recovered.Layout, "Changing style leaves all other settings alone");
-                    choice(custom, "机场 / 数据源").SelectedIndex = Array.FindIndex(feeds.Airports, item => item.Id == "ITM-demo");
+                    Check(changed.Style == "FIDS-3" && changed.Airport == "ITM" && changed.Terminal == "全部" &&
+                        changed.Hours == recovered.Hours && changed.Layout == recovered.Layout, "Changing style selects its default airport and terminal");
+                    choice(custom, "机场 / 数据源").SelectedIndex = Array.FindIndex(feeds.Airports, item => item.Id == "FRA");
                     Check(custom.Profile().Terminal == "全部" && custom.Profile().Style == "FIDS-3", "Airport change lists its own terminals");
-                    choice(custom, "机场 / 数据源").SelectedIndex = Array.FindIndex(feeds.Airports, item => item.Id == "XMN-demo");
+                    choice(custom, "机场 / 数据源").SelectedIndex = Array.FindIndex(feeds.Airports, item => item.Id == "XMN");
                     Check(custom.Profile().Terminal == "T3", "Previous terminal is remembered");
                 }
                 loaded.Set("demo-1", null);
@@ -119,8 +127,8 @@ namespace ChnDepartures
             var portrait = new SaverTarget("portrait", new Rectangle(980, 0, 220, 495), host.Handle);
             var connected = new[] { original, landscape, portrait };
             var profiles = new SaverProfiles();
-            profiles.Set("landscape", new SaverProfile("FIDS-2", "XMN-demo", "T3", 8, DisplayLayout.Single));
-            profiles.Set("portrait", new SaverProfile("FIDS-3", "ITM-demo", "全部", 2, DisplayLayout.Stacked));
+            profiles.Set("landscape", new SaverProfile("FIDS-2", "XMN", "T3", 8, DisplayLayout.Single));
+            profiles.Set("portrait", new SaverProfile("FIDS-3", "ITM", "全部", 2, DisplayLayout.Stacked));
             using (var session = new SaverSession(host.Handle, true, profiles, () => connected))
             {
                 try

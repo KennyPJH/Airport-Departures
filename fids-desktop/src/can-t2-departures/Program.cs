@@ -749,7 +749,7 @@ namespace PkxDepartures
                 option.Enabled = DisplaySettings.Supports(settings.Style, (DisplayLayout)option.Tag);
             }
             languageItem.Visible = !showFra && !showItami;
-            previousItem.Visible = nextItem.Visible = !showFra || fra.CanTurn;
+            previousItem.Visible = nextItem.Visible = !showFra || !TopLevel || fra.CanTurn;
             pauseItem.Visible = !showFra;
             xmnFilterItem.Visible = showXmn && settings.Source.Code == "XMN";
             domesticItem.Visible = internationalItem.Visible = bothItem.Visible = !showXmn && !showFra && !showItami && NativeCan;

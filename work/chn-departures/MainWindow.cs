@@ -185,21 +185,25 @@ namespace ChnDepartures
             if (closing || Module == null || Airport == null || Selection == null) return;
             Module.StopTestTimers();
             Module.HideOldFooter();
-            ModuleStatus status = Module.Status();
-            if (status.Updating && !wasUpdating) requestStarted = BeijingTime();
-            wasUpdating = status.Updating;
             Footer.Identity.Text = Airport.Identity(Selection);
+            UpdateFooterStatus(Module.Status(), BeijingTime());
+            Footer.Clock.Text = BeijingTime().ToString("HH:mm", CultureInfo.InvariantCulture) + " UTC+8";
+            if (hostPin != null) hostPin.Checked = TopMost;
+            if (hostFull != null) { hostFull.Checked = FullScreen; hostFull.Text = FullScreen ? "退出全屏" : "全屏"; }
+            Footer.ArrangeItems();
+            Footer.AlignTextMargins();
+        }
+
+        private void UpdateFooterStatus(ModuleStatus status, DateTime now)
+        {
+            if (status.Updating && !wasUpdating) requestStarted = now;
+            wasUpdating = status.Updating;
             DateTime? stamp = status.Updated ?? (status.Updating ? (DateTime?)requestStarted : null);
             Footer.UpdateStatus.Text = (status.Updating ? "正在更新 " : "更新 ") +
                 (stamp.HasValue ? stamp.Value.ToString("HH:mm:ss", CultureInfo.InvariantCulture) : "--:--:--");
             Footer.UpdateStatus.ForeColor = status.Failed ? Color.FromArgb(255, 200, 133) : Footer.ForeColor;
             Footer.UpdateStatus.ToolTipText = status.Demo ? "样例数据" : status.Failed ? "本次更新未成功，当前显示上次数据；程序会自动重试。" :
                 status.Updating ? "正在读取机场航班信息" : "上次更新的航班信息";
-            Footer.Clock.Text = BeijingTime().ToString("HH:mm", CultureInfo.InvariantCulture) + " UTC+8";
-            if (hostPin != null) hostPin.Checked = TopMost;
-            if (hostFull != null) { hostFull.Checked = FullScreen; hostFull.Text = FullScreen ? "退出全屏" : "全屏"; }
-            Footer.ArrangeItems();
-            Footer.AlignTextMargins();
         }
 
         internal void ToggleFullScreen()

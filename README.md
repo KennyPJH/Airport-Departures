@@ -17,8 +17,9 @@
 | 广州白云 CAN | T2 国内、T2 国际/港澳台、T3 国内、T3 国际/港澳台 |
 | 厦门高崎 XMN | T3 国内、T3 国际/港澳台、T4 国内 |
 | 香港 HKG | 离港航班 |
+| 法兰克福 FRA | 全部（含铁路联运）、T1、T3 |
 
-原版的 5 个机场、7 个显示模块和 14 项轮播类别均保留。桌面版另有 FIDS 的厦门、广州及法兰克福、伊丹机械翻页版式，共 11 种。数据源还可选择法兰克福、羽田和伊丹。
+整合版提供 9 种 UI 版式。厦门高崎采用 FIDS 版式，广州白云 T2、T3 采用原版版式，另有法兰克福 T1 和伊丹机械翻页版式。原版屏保保留 14 项轮播。数据源还可选择羽田和伊丹。
 
 ## 主要功能
 
@@ -36,7 +37,7 @@
 上游 **Releases** 提供 `Airport-Departures-Windows-1.0.6.zip`。本分支的 FIDS 版式和逐显示器设置随下文的源码构建生成。
 
 1. 双击 `run.cmd` 启动整合版 EXE。
-2. 在底栏选择机场数据源和航站楼。点击“选项”选择 UI 版式、航班类别、时间窗和屏幕布局。
+2. 从底栏或右键菜单选择 UI 版式、机场数据源、航站楼、航班类别、时间窗和屏幕布局。切换版式会带入对应的默认机场和航站楼，之后可以单独改选。
 3. 使用 `F11` 或双击大屏进入全屏，按 `Esc` 退出全屏。
 
 程序适用于 **Windows 10/11、.NET Framework 4.8**，实时航班查询需要联网。发布包内已嵌入当前程序使用的显示模块、字体和图标。
@@ -48,7 +49,7 @@
 | `E` | 切换语言 |
 | `F5` | 立即刷新航班 |
 | `F6` / `F7` | 选择国内 / 国际及港澳台类别，按当前机场支持情况生效 |
-| `F9` | 切换到下一个 UI 版式，保留数据源 |
+| `F9` | 切换到下一个 UI 版式并加载对应的默认机场和航站楼 |
 | `←` / `→`、`PageUp` / `PageDown` | 翻页 |
 | `Space` | 暂停或恢复自动翻页 |
 | `Ctrl + 1～4` | 调整当前模块支持的并排屏数 |
@@ -93,6 +94,27 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 -Check
 ```
 
 构建使用 Windows PowerShell 与 .NET Framework C# 编译器，不需要安装 NuGet 依赖或 Visual Studio。请先确保 .NET Framework 4.8 可用。
+
+### 航司 Logo 图鉴
+
+在浏览器打开 [航司 Logo 图鉴](docs/airline-logo-catalog.html)，可按航司代码、名称、浦东客运范围和联盟筛选。厦门版式使用共享圆徽章。图鉴还提供共享方标，以及由伊丹版式实际绘制的专用矩形标牌。
+
+[Logo 清晰度检查](docs/airline-logo-quality.md)记录已修正的裁切、原图来源和仍受位图分辨率限制的条目。
+
+伊丹专用标牌沿用 FIDS Desktop 的 [原始成品](fids-desktop/src/can-t2-departures/itami-assets/plates/)，包括 HD 的通栏蓝黄底、7G 的黑底白标。新增标牌使用航司的完整标志或已发布字标，保留素材比例。修改时在 [素材来源表](fids-desktop/src/can-t2-departures/itami-assets/sources.tsv) 记录原图出处，运行 `draw_plates.py 航司代码` 更新成品。共享资源的目录和选取顺序见 [资源清单脚本](work/chn-departures/airline-resources.ps1)。
+
+[浦东客运核对表](docs/pvg-airline-coverage.tsv) 以 2026-11-30 上海机场官网的浦东 T1/T2 客运名录为主。TransNusa 有万鸦老至浦东的公开航线记录，独立标注。Parata Air 的浦东出发航班计划于 2026-12-22 起运营。该表按客运航司核对，季节班次与实际执行以航班时刻为准。[上海机场名录](https://www.shanghaiairport.com/airlines/) · [TransNusa 航线披露](https://www.hkexnews.hk/listedco/listconews/sehk/2025/0827/2025082700395.pdf) · [Parata Air 时刻](https://www.flightsfrom.com/PVG-YNY)
+
+[联盟核对表](docs/alliance-airline-coverage.tsv) 记录同日的 26 家星空联盟正式成员、18 家天合联盟正式成员和 16 个寰宇一家在运营品牌（Alaska 与 Hawaiian 分列）。另记录资料中已列出的合作伙伴、暂停和待加入状态。韩亚在核对日仍属星空联盟，计划自 2026-12-17 起退出。[星空联盟成员](https://www.aircanada.com/us/en/aco/home/book/routes-and-partners/star-alliance-and-other-airline-partners/star-alliance.html) · [天合联盟成员](https://www.flysas.com/gb-en/about-us/skyteam) · [寰宇一家成员](https://www.oneworld.com/members) · [韩亚退出公告](https://newsroom.lufthansagroup.com/en/asiana-airlines-to-exit-star-alliance/)
+
+更新素材后，从仓库根目录重新生成并更新图鉴：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 -Check
+if ($LASTEXITCODE -eq 0) {
+    Copy-Item .\outputs\airport-departures\validation\airline-logo-catalog.html .\docs\airline-logo-catalog.html
+}
+```
 
 ### 代码结构
 

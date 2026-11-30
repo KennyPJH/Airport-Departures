@@ -53,14 +53,17 @@ namespace ChnDepartures
                 var fields = line.Split('\t');
                 int hours, layout;
                 if (fields.Length != 6 || string.IsNullOrWhiteSpace(fields[0]) ||
-                    !MainWindow.Styles.Any(style => style.Key == fields[1]) ||
+                    !MainWindow.Styles.Any(style => style.Key == MainWindow.ActiveStyleId(fields[1])) ||
                     !int.TryParse(fields[4], NumberStyles.None, CultureInfo.InvariantCulture, out hours) ||
                     !DisplaySettings.HourOptions.Contains(hours) ||
                     !int.TryParse(fields[5], NumberStyles.None, CultureInfo.InvariantCulture, out layout) ||
                     !MainWindow.LayoutChoices.Contains((DisplayLayout)layout)) continue;
-                var airport = feeds.Airports.FirstOrDefault(item => item.Id == fields[2]);
+                string airportId = fields[2];
+                if (airportId == "XMN-demo" || airportId == "FRA-demo" || airportId == "ITM-demo")
+                    airportId = airportId.Substring(0, 3);
+                var airport = feeds.Airports.FirstOrDefault(item => item.Id == airportId);
                 if (airport == null || !airport.Terminals.Any(item => item.Key == fields[3])) continue;
-                settings.Set(fields[0], new SaverProfile(fields[1], fields[2], fields[3], hours, (DisplayLayout)layout));
+                settings.Set(fields[0], new SaverProfile(MainWindow.ActiveStyleId(fields[1]), airportId, fields[3], hours, (DisplayLayout)layout));
             }
             return settings;
         }

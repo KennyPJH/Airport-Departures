@@ -79,7 +79,7 @@ namespace PkxDepartures
                     new RectangleF(44, y + 33, 153, 19), minWidthScale: 0.76f);
             string route = FlightRoute(flight);
             WriteOutline(g, route, PortraitTextFont(route), Ink,
-                new RectangleF(43, shared ? y + 54 : y + 47, 152, 31), embolden: english ? 0f : 0.65f, minWidthScale: 0.66f);
+                new RectangleF(43, shared ? y + 54 : y + 47, 152, 31), embolden: UsesEnglishDataFont(route) ? 0f : 0.65f, minWidthScale: 0.66f);
 
             WriteOutline(g, XmnFlight.FormatTime(flight.Planned), operatorFont, Ink,
                 new RectangleF(205, y + 9, 116, 32), StringAlignment.Center);
@@ -89,7 +89,7 @@ namespace PkxDepartures
             if (!string.IsNullOrEmpty(flight.Gate))
             {
                 FillPortraitTile(g, Color.FromArgb(224, 234, 250), 334, y, 94);
-                WriteOutline(g, flight.Gate, flightTimeFont, Navy, new RectangleF(337, y, 88, PortraitRowHeight),
+                WriteOutline(g, flight.Gate, gateFont, Navy, new RectangleF(337, y, 88, PortraitRowHeight),
                     StringAlignment.Center);
             }
 
@@ -100,14 +100,13 @@ namespace PkxDepartures
             Color foreground = fill.IsEmpty && status.Contains("取消") ? Color.FromArgb(255, 210, 138) : Ink;
             string label = english ? flight.StatusEnglish ?? EnglishStatus(status) : status;
             WriteOutline(g, label, PortraitTextFont(label), foreground,
-                new RectangleF(442, y, 91, PortraitRowHeight), StringAlignment.Center, english ? 0f : 0.65f, 0.65f);
+                new RectangleF(442, y, 91, PortraitRowHeight), StringAlignment.Center, UsesEnglishDataFont(label) ? 0f : 0.65f, 0.65f);
         }
 
         private Font PortraitTextFont(string value)
         {
             if (!english) return heading;
-            // Missing translations can still contain the Chinese source text.
-            return value.Any(character => character >= '\u2E80') ? small : portraitEnglishFont;
+            return UsesEnglishDataFont(value) ? portraitEnglishFont : small;
         }
 
         private static void FillPortraitTile(Graphics g, Color color, int x, int y, int width)

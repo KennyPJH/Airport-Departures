@@ -35,7 +35,9 @@ namespace PkxDepartures
         private readonly Font small = BoardView.DisplayFont(18);
         private readonly Font heading = BoardView.DisplayFont(23);
         private readonly Font time = new Font("Segoe UI", 33, FontStyle.Bold, GraphicsUnit.Pixel);
+        private readonly Font gateFont = new Font("Segoe UI", 33, FontStyle.Bold, GraphicsUnit.Pixel);
         private readonly Font flightTimeFont = BoardView.RobotoBlackFont(33);
+        private readonly Font englishDataFont = BoardView.RobotoBlackFont(31);
         private readonly Font dateTimeFont = BoardView.RobotoBlackFont(38);
         private readonly Font portraitDateFont = BoardView.RobotoBlackFont(21);
         private readonly Font latinHeading = new Font("Segoe UI", 21, FontStyle.Bold, GraphicsUnit.Pixel);
@@ -57,12 +59,16 @@ namespace PkxDepartures
         private bool active, failed, demo, paused, english;
         private int page, paintPage;
         private DisplayLayout layout;
+        private int portraitPanels = 1;
         private FlapSource source;
         private int windowHours = 4;
         private bool NativeSource { get { return source == null || source.Code == "XMN"; } }
         private DateTime DisplayNow { get { return source != null ? source.LocalTime(DateTimeOffset.UtcNow).DateTime :
             demo ? DemoTime : AirportFeed.BeijingTime(); } }
-        private int PanelCount { get { return layout == DisplayLayout.Across || layout == DisplayLayout.Stacked ? 2 : 1; } }
+        private int PanelCount
+        {
+            get { return Portrait ? portraitPanels : layout == DisplayLayout.Across || layout == DisplayLayout.Stacked ? 2 : 1; }
+        }
         internal XmnFilter Filter { get; private set; }
 
         internal XmnBoard()
@@ -79,15 +85,19 @@ namespace PkxDepartures
         internal bool English { get { return english; } }
         internal bool Portrait { get; private set; }
         internal bool CanTurn { get { return PageGroups > 1; } }
+        internal bool Updating { get { return request != null; } }
+        internal bool Failed { get { return failed; } }
+        internal DateTime? Updated { get { return snapshot == null ? (DateTime?)null : snapshot.Published; } }
         private int PageSize { get { return Portrait ? PortraitRowsPerPage : RowsPerPage; } }
         private int PageCount { get { return Math.Max(1, (visibleFlights.Length + PageSize - 1) / PageSize); } }
         private int PageGroups { get { return (PageCount + PanelCount - 1) / PanelCount; } }
 
-        internal void ConfigureLayout(DisplayLayout selected, bool portrait)
+        internal void ConfigureLayout(DisplayLayout selected, bool portrait, int panels = 1)
         {
-            if (layout != selected)
+            if (layout != selected || portraitPanels != panels)
             {
                 layout = selected;
+                portraitPanels = panels;
                 page = 0;
                 Invalidate();
             }
@@ -306,8 +316,8 @@ namespace PkxDepartures
         {
             e.Graphics.Clear(Navy);
             Size canvas = CanvasSize;
-            int columns = layout == DisplayLayout.Across ? 2 : 1;
-            int rows = layout == DisplayLayout.Stacked ? 2 : 1;
+            int rows = !Portrait && layout == DisplayLayout.Stacked ? 2 : 1;
+            int columns = PanelCount / rows;
             float scale = Math.Min((float)ClientSize.Width / (canvas.Width * columns),
                 (float)ClientSize.Height / (canvas.Height * rows));
             if (scale <= 0f) return;
@@ -389,14 +399,17 @@ namespace PkxDepartures
                 WriteOutline(g, flight.Number, operatorFont, Ink, new RectangleF(82, y + 4, 194, 30));
                 WriteOutline(g, string.Join(" / ", flight.SharedNumbers), codeshareFont, Secondary, new RectangleF(82, y + 34, 194, 22));
             }
-            WriteOutline(g, FlightRoute(flight), body, Ink, new RectangleF(Columns[1] + 5, y, Columns[2] - Columns[1] - 21, RowHeight),
-                embolden: english ? 1.45f : 0.85f);
+            string route = FlightRoute(flight);
+            bool latinRoute = UsesEnglishDataFont(route);
+            WriteOutline(g, route, latinRoute ? englishDataFont : body, Ink,
+                new RectangleF(Columns[1] + 5, y, Columns[2] - Columns[1] - 21, RowHeight),
+                embolden: latinRoute ? 0f : 0.85f);
             Center(g, XmnFlight.FormatTime(flight.Planned), flightTimeFont, Ink, 2, y);
             Center(g, XmnFlight.FormatTime(flight.Boarding), flightTimeFont, Ink, 3, y);
             if (!string.IsNullOrEmpty(flight.Gate))
             {
                 FillTile(g, Color.FromArgb(224, 234, 250), Columns[4] + 28, y, Columns[5] - Columns[4] - 56);
-                Center(g, flight.Gate, time, Navy, 4, y);
+                Center(g, flight.Gate, gateFont, Navy, 4, y);
             }
 
             var status = flight.Status ?? "";
@@ -404,9 +417,17 @@ namespace PkxDepartures
             if (!statusFill.IsEmpty)
                 FillTile(g, statusFill, Columns[5] + 5, y, Columns[6] - Columns[5] - 10);
             Color statusInk = statusFill.IsEmpty && status.Contains("取消") ? Color.FromArgb(255, 210, 138) : Ink;
-            WriteOutline(g, english ? flight.StatusEnglish ?? EnglishStatus(status) : status, body, statusInk,
+            string label = english ? flight.StatusEnglish ?? EnglishStatus(status) : status;
+            bool latinStatus = UsesEnglishDataFont(label);
+            WriteOutline(g, label, latinStatus ? englishDataFont : body, statusInk,
                 new RectangleF(Columns[5] + 12, y, Columns[6] - Columns[5] - 24, RowHeight), StringAlignment.Center,
-                english ? 1.45f : 0.85f);
+                latinStatus ? 0f : 0.85f);
+        }
+
+        private bool UsesEnglishDataFont(string value)
+        {
+            // An English page can still contain the original Chinese name.
+            return english && !value.Any(character => character >= '\u2E80');
         }
 
         private string FlightRoute(XmnFlight flight)
@@ -434,68 +455,19 @@ namespace PkxDepartures
 
         private void DrawAirline(Graphics g, string airline, int x, int y, int diameter)
         {
-            var icon = AirlineImage(airline);
-            if (icon == null || !HasFullBadge(airline))
+            var shared = AirportBoards.AirlineLogos.Badge(airline);
+            if (shared != null)
             {
-                // Keep the pale backing inside HO's gold rim.
-                float inset = icon != null && airline == "HO" ? diameter * 0.035f : 0f;
-                float backingDiameter = diameter - 2 * inset;
-                using (var disk = new SolidBrush(icon == null ? AirlineBadge : BadgeColor(airline)))
-                    g.FillEllipse(disk, x + inset, y + inset, backingDiameter, backingDiameter);
-            }
-            if (icon == null)
-            {
-                WriteOutline(g, airline, small, Navy, new RectangleF(x, y, diameter, diameter), StringAlignment.Center, minWidthScale: 0.72f);
+                AirportBoards.AirlineLogos.Draw(g, shared, new RectangleF(x, y, diameter, diameter));
                 return;
             }
-            g.DrawImage(icon.Image, icon.Placement(x, y, diameter, BadgeFill(airline)));
-        }
-
-        private static bool HasFullBadge(string airline)
-        {
-            switch (airline)
-            {
-                case "SC": case "GS": case "3U": case "NS":
-                case "NX": case "RY": case "IT": case "SQ": case "MH":
-                    return true;
-                default:
-                    return false;
-            }
-        }
-
-        private static Color BadgeColor(string airline)
-        {
-            switch (airline)
-            {
-                case "CZ": return Color.FromArgb(0, 29, 85);
-                case "CI": return Color.FromArgb(14, 26, 95);
-                case "KN": return Color.FromArgb(14, 33, 109);
-                case "LH": return Color.FromArgb(2, 31, 71);
-                default: return AirlineBadge;
-            }
-        }
-
-        private static float BadgeFill(string airline)
-        {
-            switch (airline)
-            {
-                case "SC": case "GS": case "HO": case "3U": case "NS":
-                case "NX": case "RY": case "IT": case "SQ": case "MH": return 1f;
-                case "EU": return 0.98f;
-                case "FU": case "S7": return 0.99f;
-                case "9H": return 0.94f;
-                case "KE": case "OQ": return 0.92f;
-                case "LH": return 0.89f;
-                case "UO": return 0.86f;
-                case "MF": case "MU": return 0.84f;
-                case "AQ": return 0.83f;
-                case "8L": return 0.82f;
-                case "8G": case "B7": case "BR": case "CZ":
-                case "FM": case "HB": case "PR": case "QF": return 0.80f;
-                case "KN": return 0.78f;
-                case "CX": return 0.75f;
-                default: return 0f;
-            }
+            using (var disk = new SolidBrush(AirlineBadge))
+                g.FillEllipse(disk, x, y, diameter, diameter);
+            var icon = AirlineImage(airline);
+            if (icon != null)
+                g.DrawImage(icon.Image, icon.Placement(x, y, diameter, 0));
+            else
+                WriteOutline(g, airline, small, Navy, new RectangleF(x, y, diameter, diameter), StringAlignment.Center, minWidthScale: 0.72f);
         }
 
         private static Color StatusFill(string status)
@@ -879,7 +851,9 @@ namespace PkxDepartures
                 small.Dispose();
                 heading.Dispose();
                 time.Dispose();
+                gateFont.Dispose();
                 flightTimeFont.Dispose();
+                englishDataFont.Dispose();
                 dateTimeFont.Dispose();
                 portraitDateFont.Dispose();
                 latinHeading.Dispose();

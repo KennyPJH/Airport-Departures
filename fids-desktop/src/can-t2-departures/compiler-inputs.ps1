@@ -14,7 +14,7 @@ $resources += @(Get-ChildItem -LiteralPath "$source\logos" -Filter '*.png' | For
 })
 $resources += @(Get-ChildItem -LiteralPath "$source\symbols" -Filter '*.png' | ForEach-Object { "/resource:$($_.FullName),Can.Symbol.$($_.Name)" })
 $languageSource = Join-Path (Split-Path -Parent $source) 'shared-departures'
-$sources += @("$languageSource\DestinationLanguages.cs", "$languageSource\NativeStatus.cs", "$languageSource\ScriptText.cs")
+$sources += @("$languageSource\DestinationLanguages.cs", "$languageSource\NativeStatus.cs", "$languageSource\ScriptText.cs", "$languageSource\AirlineLogos.cs")
 $resources += "/resource:$languageSource\native-destinations.tsv,Native.Destinations"
 $resources += "/resource:$languageSource\native-status.tsv,Native.Statuses"
 $resources += "/resource:$source\xmn-assets\airport.png,Xmn.Airport.png"

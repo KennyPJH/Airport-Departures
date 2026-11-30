@@ -13,7 +13,8 @@ if (-not (Test-Path -LiteralPath $compiler)) {
 }
 
 Add-Type -AssemblyName System.Drawing
-$iconFile = Join-Path $source 'app.ico'
+New-Item -ItemType Directory -Path $destination -Force | Out-Null
+$iconFile = Join-Path $destination 'app.ico'
 $bitmap = [System.Drawing.Bitmap]::new(64, 64)
 $drawing = [System.Drawing.Graphics]::FromImage($bitmap)
 $blue = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(42, 85, 158))
@@ -52,7 +53,6 @@ finally {
     $bitmap.Dispose()
 }
 
-New-Item -ItemType Directory -Path $destination -Force | Out-Null
 $fileName = if ($QualityCheck) { 'QualityCheck.exe' } elseif ($ScreenSaver) { 'FIDS.scr' } else { 'FIDS-Desktop.exe' }
 $executable = if ($OutputPath) { [IO.Path]::GetFullPath($OutputPath) } else { Join-Path $destination $fileName }
 New-Item -ItemType Directory -Path (Split-Path -Parent $executable) -Force | Out-Null
@@ -62,6 +62,12 @@ $entryPoint = 'PkxDepartures.Program'
 $manifest = Join-Path $source 'app.manifest'
 $inputs = & (Join-Path $source 'compiler-inputs.ps1') -Framework (Split-Path -Parent $compiler)
 $sources = $inputs.Sources
+$resources = $inputs.Resources
+$repository = Split-Path -Parent $root
+$airlineResources = Join-Path $repository 'work\chn-departures\airline-resources.ps1'
+if (Test-Path -LiteralPath $airlineResources -PathType Leaf) {
+    $resources += @(& $airlineResources -Root $repository)
+}
 if ($QualityCheck) {
     $entryPoint = 'PkxDepartures.QualityCheck'
     $sources += (Join-Path $source 'QualityCheck.cs')
@@ -77,7 +83,7 @@ $arguments = @('/nologo', $target, '/optimize+', '/platform:anycpu', '/warnaserr
     "/out:$executable", "/main:$entryPoint", "/win32manifest:$manifest", "/win32icon:$iconFile") + $inputs.References
 $responsePath = Join-Path $destination ([guid]::NewGuid().ToString('N') + '.rsp')
 try {
-    $lines = ($arguments + $defines + $inputs.Resources + $sources) | ForEach-Object { '"' + $_ + '"' }
+    $lines = ($arguments + $defines + $resources + $sources) | ForEach-Object { '"' + $_ + '"' }
     [System.IO.File]::WriteAllLines($responsePath, [string[]]$lines, [System.Text.UTF8Encoding]::new($true))
     & $compiler "@$responsePath"
     if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE." }

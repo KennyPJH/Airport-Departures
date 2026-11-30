@@ -38,7 +38,7 @@ foreach ($size in @(16,32,48,64,128,256)) {
         if ($size -eq 256) { $bitmap.Save((Join-Path $output 'Airport-Departures-icon.png'),[Drawing.Imaging.ImageFormat]::Png) }
     } finally { $drawing.Dispose();$bitmap.Dispose();$png.Dispose() }
 }
-$icon = Join-Path $source 'app.ico'
+$icon = Join-Path $output 'app.ico'
 $writer = [IO.BinaryWriter]::new([IO.File]::Create($icon))
 try {
     $writer.Write([uint16]0);$writer.Write([uint16]1);$writer.Write([uint16]$images.Count)
@@ -67,11 +67,15 @@ $fids = Join-Path $root 'fids-desktop'
 $inputs = & (Join-Path $fids 'src\can-t2-departures\compiler-inputs.ps1') -Framework (Split-Path -Parent $compiler)
 $arguments += '/define:CHN_HOST,PKX_HD,PKX_SAVER'
 $arguments += $inputs.References + $inputs.Resources + $inputs.Sources
+$arguments += @(& (Join-Path $source 'airline-resources.ps1') -Root $root)
 foreach ($name in @('IntegratedWindow.cs','IntegratedFeeds.cs','FidsDisplay.cs','SaverProfiles.cs','SaverOptions.cs')) {
     $arguments += (Join-Path $source $name)
 }
 if($Check){
-    foreach ($name in @('ChnChecks.cs','ChnSaverChecks.cs','IntegratedChecks.cs')) { $arguments += (Join-Path $source $name) }
+    foreach ($name in @('ChnChecks.cs','ChnSaverChecks.cs','IntegratedChecks.cs','AirlineLogoChecks.cs','AirlineLogoCatalog.cs')) { $arguments += (Join-Path $source $name) }
+    $arguments += "/resource:$fids\src\can-t2-departures\itami-assets\labels.tsv,Chn.LogoCatalog.Labels"
+    $arguments += "/resource:$root\docs\pvg-airline-coverage.tsv,Chn.LogoCatalog.Pvg"
+    $arguments += "/resource:$root\docs\alliance-airline-coverage.tsv,Chn.LogoCatalog.Alliances"
 }
 $response = Join-Path $output ([guid]::NewGuid().ToString('N')+'.rsp')
 try {

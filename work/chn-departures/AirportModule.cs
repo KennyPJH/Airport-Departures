@@ -83,7 +83,7 @@ namespace ChnDepartures
             }
         }
 
-        private static void RemoveExtraSeparators(ToolStripItemCollection items)
+        internal static void RemoveExtraSeparators(ToolStripItemCollection items)
         {
             for (int index = items.Count - 1; index >= 0; index--)
                 if (items[index] is ToolStripSeparator && (index == 0 || index == items.Count - 1 || items[index - 1] is ToolStripSeparator)) items.RemoveAt(index);
@@ -169,7 +169,7 @@ namespace ChnDepartures
             ReconcileBounds();
         }
 
-        internal ModuleStatus Status()
+        internal ModuleStatus Status(TimeZoneInfo zone = null)
         {
             var result = new ModuleStatus();
             if (Id == "XMN")
@@ -186,7 +186,11 @@ namespace ChnDepartures
                 result.Updating = (bool)(Get(Window, "refreshing") ?? false) || (bool)(Get(Window, "initialUpdatePending") ?? false);
                 result.Failed = (bool)(Get(Window, "refreshFailed") ?? false);
                 object success = Get(Window, "lastSuccess");
-                if (success is DateTimeOffset) result.Updated = ((DateTimeOffset)success).ToOffset(TimeSpan.FromHours(8)).DateTime;
+                if (success is DateTimeOffset)
+                {
+                    var time = (DateTimeOffset)success;
+                    result.Updated = (zone == null ? time.ToOffset(TimeSpan.FromHours(8)) : TimeZoneInfo.ConvertTime(time, zone)).DateTime;
+                }
             }
             return result;
         }

@@ -416,7 +416,11 @@ namespace PkxDepartures
 #else
             var mark = new RectangleF(cell.X, cell.Y + 10, 29, 24);
 #endif
-            if (logo != null)
+            var shared = logo == null ? AirportBoards.AirlineLogos.Badge(code.Airline) :
+                AirportBoards.AirlineLogos.PreferredBadge(code.Airline);
+            if (shared != null)
+                AirportBoards.AirlineLogos.Draw(g, shared, mark);
+            else if (logo != null)
             {
                 RectangleF source = LogoSymbol(code.Airline, logo.Size);
                 float scale = Math.Min(mark.Width / source.Width, mark.Height / source.Height);

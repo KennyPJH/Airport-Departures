@@ -3,7 +3,7 @@ IATA	Source kind	Reference	Notes
 6E	IndiGo check-in portal	https://checkin.goindigo.in/TravelCertificate4.5/Images/indigoHeader.GIF	White horizontal signature cropped from the official indigo header
 6J	Airline website	https://www.solaseedair.jp/en/corporate/brand/	Official artwork adapted for the official #C4D600 pistachio background
 7G	Airline website	https://www.starflyer.jp/resource/img/logo_site_l.svg	Official StarFlyer header wordmark reversed onto a black plate
-8B	Aviasales image library	https://pics.avs.io/400/160/8B.png	Carrier mark from image library; trademark artwork; no redistribution license verified
+8B	TransNusa official website	https://transnusa.co.id/en/products	Blue navigation wordmark rasterized from the inline vector, preserving the fill rule and glyph counters
 8G	Aviasales image library	https://pics.avs.io/400/160/8G.png	Carrier mark from image library; trademark artwork; no redistribution license verified
 8L	Aviasales image library	https://pics.avs.io/400/160/8L.png	Carrier mark from image library; trademark artwork; no redistribution license verified
 9C	Airline publication	https://www.ch.com/Content/images/IntoSpring/invester/春秋航空 关于中国证券监督管理委员会《关于请做好相关项目发审委会议准备工作的函》的回复报告20171106.pdf	Spring Airlines investor publication, embedded cover logo
@@ -16,9 +16,10 @@ AE	Mandarin Airlines website	https://www.mandarin-airlines.com/Images/logo.png	O
 AF	Air France A350 brochure	https://corporate.airfrance.com/sites/default/files/media-document/2025/01/livret-a350_fr_4_web.pdf	Existing horizontal artwork adapted to the documented dark navy and white wordmark treatment; red ribbon retained
 AH	Air Algérie accessibility plan	https://airalgerie.dz/fra/wp-content/uploads/sites/4/2026/08/Plan-Daccessibilite-ET-Processus-de-Retroaction-2026-2028-gros-caracteres.pdf#page=1	Official white Arabic and French wordmarks and emblem isolated from the cover; matching red plate
 AK	Flight Atlas reference	https://commons.wikimedia.org/wiki/File:AirAsia_Logo_Red.svg	Kimkha; Public domain
-AQ	Aviasales image library	https://pics.avs.io/400/160/AQ.png	Carrier mark from image library; trademark artwork; no redistribution license verified
+AQ	9 Air official 2023 artwork via Wikimedia	https://commons.wikimedia.org/wiki/File:9air_logo_2023.png	Official magenta and blue signature; matte removed; source and adaptation CC BY-SA 4.0 as listed by Wikimedia; trademark remains with the airline
 AS	Airline brand guidelines	https://www.marcomadruga.com/downloads/identidade-manuais-normas/Alaska-2019.pdf#page=4	White airport wordmark extracted from the contextual example and set on the specified Midnight Blue
 AT	oneworld airline profile	https://www.oneworld.com/members/royal-air-maroc	Existing bilingual horizontal artwork reversed to white for the Itami plate; red sampled from the Royal Air Maroc supplier guide
+AY	Finnair investor presentation	https://investors.finnair.com/files/documents/Q3_26%20presentation%20EN.pdf	Official wordmark from page 1 with the white paper matte removed for the Itami plate
 B6	JetBlue JetForward investor presentation	https://s202.q4cdn.com/853609783/files/doc_presentations/2024/09/JetForward-Strategy_Exhibit-vFinal.pdf	White horizontal wordmark on Midnight Blue, extracted from cover
 B7	Aviasales image library	https://pics.avs.io/400/160/B7.png	Carrier mark from image library; trademark artwork; no redistribution license verified
 BA	British Airways brand guidelines	https://www.logodesignlove.com/images/guidelines/british-airways-brand-guidelines.pdf	Section 3.11: blue field and single-line reverse corporate signature
@@ -26,7 +27,7 @@ BC	Airline website	https://www.skymark.co.jp/en/common/images/logo_header_01.png
 BI	Aviasales image library	https://pics.avs.io/400/160/BI.png	Carrier mark from image library; trademark artwork; no redistribution license verified
 BK	Aviasales image library	https://pics.avs.io/400/160/BK.png	Carrier mark from image library; trademark artwork; no redistribution license verified
 BR	Aviasales image library	https://pics.avs.io/400/160/BR.png	Carrier mark from image library; trademark artwork; no redistribution license verified
-BX	Aviasales image library	https://pics.avs.io/400/160/BX.png	Carrier mark from image library; trademark artwork; no redistribution license verified
+BX	Air Busan CI and archived vector	https://en.airbusan.com/content/common/introduction/ci	Full blue seagull and AIR BUSAN signature from the matching archived SVG
 CA	Airline publication	https://webresource.airchina.com.cn/airchinacms/2/upload/resources/file/4099.pdf	Air China 2023 results, embedded logo; alliance signature outside the logo cropped
 CI	China Airlines Traditional Chinese website	https://prd-api.china-airlines.com/tw/zh/Images/logo-dark-zh_tcm539-65453.webp	Official bilingual reverse horizontal lockup; separate SkyTeam emblem cropped out for the Itami plate
 CN	Grand China Air advertisement	https://theworldandchina.com/wp-content/uploads/2016/02/2009-5.pdf	Back cover: complete red bilingual horizontal mark; emblem cross-checked against the carrier's conditions of carriage
@@ -55,7 +56,7 @@ GX	Aviasales image library	https://pics.avs.io/400/160/GX.png	Carrier mark from 
 GY	Aviasales image library	https://pics.avs.io/400/160/GY.png	Carrier mark from image library; trademark artwork; no redistribution license verified
 HB	Aviasales image library	https://pics.avs.io/400/160/HB.png	Carrier mark from image library; trademark artwork; no redistribution license verified
 HD	Airline publication	https://www.airdo.jp/corporate/images/20080624_1.pdf	Blue-and-yellow AIR DO mark extracted from the embedded image; bands extended to fit the plate
-HO	Aviasales image library	https://pics.avs.io/400/160/HO.png	Existing colored bands extended to fill the board plate; trademark artwork; no redistribution license verified
+HO	Existing FIDS artwork	work/can-t3-departures/symbols/HO.png	Existing two-tone wordmark with the exact gold and burgundy compact medallion
 HU	Flight Atlas reference	https://pics.avs.io/200/80/HU.png	海南航空; Airline trademark; private identification only; no redistribution license
 HX	Aviasales image library	https://pics.avs.io/400/160/HX.png	Carrier mark from image library; trademark artwork; no redistribution license verified
 HY	Uzbekistan Airways brand book	https://tafreklama-2024.marketing.uz/uploads/pdf/Logobook%20RU.pdf	White horizontal signature and navy from brand book cover
@@ -99,9 +100,9 @@ RY	Aviasales image library	https://pics.avs.io/400/160/RY.png	Carrier mark from 
 S7	Aviasales image library	https://pics.avs.io/400/160/S7.png	Carrier mark from image library; trademark artwork; no redistribution license verified
 SC	Airline publication	https://www.sda.cn/uploads/1/sddc20200501.pdf	Shandong Airlines domestic fare rules, bilingual cover logo extracted from the embedded image
 SQ	Aviasales image library	https://pics.avs.io/400/160/SQ.png	Custom navy board plate with white wordmark and gold emblem; trademark artwork; no redistribution license verified
-SU	Flight Atlas reference	https://commons.wikimedia.org/wiki/File:Aeroflot_Russian_Airlines_logo_(en).svg	Aeroflot Russian Airlines; Public domain
+SU	Aeroflot corporate identity	https://www.aeroflot.ru/about/logo/	Current color English vector wordmark and tricolor ribbon from the official downloads
 SV	Logowik; Saudia brand reference	https://logowik.com/saudi-arabian-airlines-saudia-2023-logo-vector-60229.html	Bilingual horizontal Arabic and English artwork and palm emblem reversed to white on green sampled from the mark
-TC	Air Tanzania website	https://www.airtanzania.co.tz/templates/atcmain/images/logo_airtz_footer.png	Official white footer signature on an Itami dark blue plate
+TC	Published airline artwork	https://www.airtanzania.co.tz/templates/atcmain/images/logo_airtz_header.png	Original signature fitted to the Itami plate at its original proportions
 TG	Thai Airways Royal Orchid Plus magazine	https://www.thaiairways.com/frequent-flyer/download/News-Jun-Aug-09-EN.pdf	Back cover: original horizontal gold-on-purple signature; adjacent Star Alliance signature omitted
 TK	User-supplied visual reference	https://www.turkishairlines.com/en-int/press-room/media-center/logo-archive/turkish-airlines-logos/	White horizontal wordmark with the red roundel at left; near-black background matched to the supplied reference
 TV	User supplied artwork		Complete horizontal Xizang Airlines mark with Chinese, Tibetan and English wordmarks; trademark artwork
@@ -113,8 +114,55 @@ V7	Aviasales image library	https://pics.avs.io/400/160/V7.png	Carrier mark from 
 VA	Aviasales image library	https://pics.avs.io/400/160/VA.png	Carrier mark from image library; trademark artwork; no redistribution license verified
 VJ	Aviasales image library	https://pics.avs.io/400/160/VJ.png	Carrier mark from image library; trademark artwork; no redistribution license verified
 VN	Vietnam Airlines corporate identity manual	https://www.vietnamairlines.com/content/dam/legacy-site-assets/FilesDownload/AboutUs/Corporate-Identity/GSM-2017-Web1.pdf	Official standalone gold lotus and white Vietnam Airlines wordmark extracted from the dark teal lockup on printed page 4
-VZ	Aviasales image library	https://pics.avs.io/400/160/VZ.png	Carrier mark from image library; trademark artwork; no redistribution license verified
+VZ	Shared Vietjet Air artwork	https://pics.avs.io/400/160/VJ.png	Generator uses the same VJ artwork as the Vietjet Air plate
 W5	Wikimedia Commons	https://commons.wikimedia.org/wiki/File:Mahan_Air_Logo.png	Horizontal Persian/English wordmark; airline trademark
 WY	Aviasales image library	https://pics.avs.io/400/160/WY.png	Carrier mark from image library; trademark artwork; no redistribution license verified
 Y8	Airline publication	https://www.yzr.com.cn/_next/static/media/logo.Y8.6d1cf33c.png	Suparna Airlines official site header
 ZH	Flight Atlas reference	https://en.wikipedia.org/wiki/File:Shenzhen_Airlines_logo.svg	深圳航空; airline trademark / Wikipedia non-free logo; personal identification only
+5J	Aviasales airline logo mirror	https://pics.avs.io/400/160/5J.png	Existing carrier signature without custom lettering; independent source, no redistribution license verified
+7C	Jeju Air investor relations	https://static.jejuair.net/cms/images/ance_atcl/20240229150713283.pdf	Official white JEJUair artwork on the cover, with the original orange field
+8M	Published airline artwork	https://www.maiair.com/templates/hititcs/images/logo_mai.png	Original signature fitted to the Itami plate at its original proportions
+9G	Published airline artwork	https://media.sunphuquocairways.com/v1/media/edge/images/sunphuquocade6f-spab2cfb96-prodb548-6084/media/Project/spa-b2c/Common/logo-spa-2026-tight.svg?iar=	Original signature fitted to the Itami plate at its original proportions
+A3	Soaring Symbols vector	https://soaringsymbols.org/airlines/aegean-airlines	Published signature preserved at its original proportions
+AI	Air India brand and Soaring Symbols vector	https://soaringsymbols.org/airlines/air-india	White signature and gold Vista on a red plate, following the Air India published brand palette
+AV	Soaring Symbols vector	https://soaringsymbols.org/airlines/avianca	Published signature preserved at its original proportions
+BG	Aviasales airline logo mirror	https://pics.avs.io/400/160/BG.png	Existing carrier signature without custom lettering; independent source, no redistribution license verified
+BS	Published airline artwork	https://cdn.usbair.com/website/public/images/home_page/usbair_white_logo.png	Original signature fitted to the Itami plate at its original proportions
+C6	Aviasales airline logo mirror	https://pics.avs.io/400/160/C6.png	Existing carrier signature without custom lettering; independent source, no redistribution license verified
+DV	Shanghai Airport PVG directory	https://www.shanghaiairport.com/uploadfiles/2025/07/th_20250707145154976.jpg?YjkxY2Q3YTAyNWM3YzI2YWJkNTExZGQ4YjU0ZDQ4NS5qcGc=	Original SCAT Airlines emblem and signature
+FD	AirAsia official wordmark guidelines	https://static1.squarespace.com/static/5a5dbe4632601eb31977f947/t/5aa79b2a0d9297e66dcac130/1520933693729/airasia-brand-guidelines.pdf	Page 4 dedicated white wordmark for extreme horizontal formats
+GK	Aviasales airline logo mirror	https://pics.avs.io/400/160/GK.png	Existing carrier signature without custom lettering; independent source, no redistribution license verified
+H9	Aviasales airline logo mirror	https://pics.avs.io/400/160/H9.png	Existing carrier signature without custom lettering; independent source, no redistribution license verified
+IA	Aviasales airline logo mirror	https://pics.avs.io/400/160/IA.png	Existing carrier signature without custom lettering; independent source, no redistribution license verified
+IJ	Spring Japan official 2026 brand renewal release	https://www.atpress.ne.jp/news/6910762	Company-issued horizontal brand artwork and updated emblem
+K6	Published airline artwork	https://www.aircambodia.com/static/images/logoaircam.62442a6c80d4.png	Original signature fitted to the Itami plate at its original proportions
+KR	Aviasales airline logo mirror	https://pics.avs.io/400/160/KR.png	Existing carrier signature without custom lettering; independent source, no redistribution license verified
+LA	Aviasales airline logo mirror	https://pics.avs.io/400/160/LA.png	Existing carrier signature without custom lettering; independent source, no redistribution license verified
+LO	Soaring Symbols vector	https://soaringsymbols.org/airlines/lot-polish-airlines	Published signature preserved at its original proportions
+LX	Aviasales airline logo mirror	https://pics.avs.io/400/160/LX.png	Existing carrier signature without custom lettering; independent source, no redistribution license verified
+MM	Published airline artwork	https://commons.wikimedia.org/wiki/File:Peach_Aviation_Logo,_March_2026.svg	Original signature fitted to the Itami plate at its original proportions
+NZ	Published airline artwork	https://www.airnewzealand.com/en-nz	Original signature fitted to the Itami plate at its original proportions
+OS	Soaring Symbols vector	https://soaringsymbols.org/airlines/austrian-airlines	Published signature preserved at its original proportions
+QV	Published airline artwork	https://www.laoairlines.com/wp-content/uploads/2020/10/logo-laoairlines.png	Original signature fitted to the Itami plate at its original proportions
+RA	Aviasales airline logo mirror	https://pics.avs.io/400/160/RA.png	Existing carrier signature without custom lettering; independent source, no redistribution license verified
+SL	Thai Lion Air refund website	https://cdn.lionairthai.com/6874bb203c790fbb9029c658/assets/common/sl-logo.png	Original white horizontal logo on red sampled from the carrier favicon
+TP	Published airline artwork	https://www.flytap.com/en-us	Original signature fitted to the Itami plate at its original proportions
+TR	Aviasales airline logo mirror	https://pics.avs.io/400/160/TR.png	Existing carrier signature without custom lettering; independent source, no redistribution license verified
+UL	Published airline artwork	https://www.srilankan.com/assets/img/logo-ul.png	Original signature fitted to the Itami plate at its original proportions
+WE	Published airline artwork	https://brand.parataair.com/images/mainlogo.png	Original signature fitted to the Itami plate at its original proportions
+ZE	Eastar Jet official website	https://zestatic.eastarjet.com/eds/shared/logo3.svg	Website horizontal signature in white over the approved red mark color
+FJ	Published airline artwork	https://www.oneworld.com/members	Original signature fitted to the Itami plate at its original proportions
+RJ	Published airline artwork	https://www.oneworld.com/members	Original signature fitted to the Itami plate at its original proportions
+AR	Aviasales airline logo mirror	https://pics.avs.io/400/160/AR.png	Existing carrier signature without custom lettering; independent source, no redistribution license verified
+AM	Aviasales airline logo mirror	https://pics.avs.io/400/160/AM.png	Existing carrier signature without custom lettering; independent source, no redistribution license verified
+ME	Aviasales airline logo mirror	https://pics.avs.io/600/200/ME.png	Existing carrier signature without custom lettering; independent source, no redistribution license verified
+RO	Soaring Symbols vector	https://soaringsymbols.org/airlines/tarom	Published signature preserved at its original proportions
+SK	Historical Star Alliance artwork	https://commons.wikimedia.org/wiki/File:SAS-Scandinavian-Airlines-Logo.svg	Full archived Star Alliance vector lockup, blue SAS square followed by the Scandinavian Airlines wordmark
+UX	Aviasales airline logo mirror	https://pics.avs.io/400/160/UX.png	Existing carrier signature without custom lettering; independent source, no redistribution license verified
+VS	Soaring Symbols vector	https://soaringsymbols.org/airlines/virgin-atlantic	Published signature preserved at its original proportions
+HA	Aviasales airline logo mirror	https://pics.avs.io/400/160/HA.png	Existing carrier signature without custom lettering; independent source, no redistribution license verified
+SN	Soaring Symbols vector	https://soaringsymbols.org/airlines/brussels-airlines	Published signature preserved at its original proportions
+CM	Soaring Symbols vector	https://soaringsymbols.org/airlines/copa-airlines	Published signature preserved at its original proportions
+OU	Croatia Airlines website	https://www.croatiaairlines.com/resources/homepage/novi-logo-may-24.svg	Current high-resolution wordmark from the embedded 1439 × 225 artwork
+AZ	Ethiopian Airlines Star Alliance factsheet	https://corporate.ethiopianairlines.com/docs/default-source/ethiopian-factsheet/ethiopian-factsheet-june-2026-updated.pdf	June 2026 member logo from page 13
+SA	South African Airways 2025 annual report	https://www.parliament.gov.za/storage/app/media/Docs/ann_rep/01dx3n75csegmeetwbm5ajbo6fy6unqove.pdf	Cover vector emblem and outlined name arranged horizontally in corporate colors

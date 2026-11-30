@@ -29,7 +29,6 @@ namespace PkxDepartures
         private static readonly string[] Labels = { "航空会社", "便 名", "行 先", "定 刻", "変 更", "備 考", "搭乗口" };
         private static readonly string[] EnglishLabels = { "Airline", "Flight No.", "Destination", "Scheduled", "Will Depart", "Remarks", "Gate" };
         private const int FlightTileWidth = 37, TimeColonWidth = 18;
-        private static readonly Color NeutralAirlinePlate = Color.FromArgb(221, 223, 219);
         private readonly Font numberFont = new Font("Arial", 44, FontStyle.Regular, GraphicsUnit.Pixel);
         private readonly Font placeFont = new Font("Yu Gothic", 37, FontStyle.Bold, GraphicsUnit.Pixel);
         private readonly Font chinesePlaceFont = new Font("Microsoft YaHei UI", 35, FontStyle.Bold, GraphicsUnit.Pixel);
@@ -658,7 +657,7 @@ namespace PkxDepartures
             FitText(g, value, destinationEnglishFont, area, 0f);
         }
 
-        private void PaintAirline(Graphics g, string code, int y)
+        internal void PaintAirline(Graphics g, string code, int y)
         {
             if (code.Length == 0) return;
             var card = new Rectangle(Columns[0] + 8, y + 15, 176, 38);
@@ -675,18 +674,19 @@ namespace PkxDepartures
                             logo = new Bitmap(image.Width, image.Height, PixelFormat.Format32bppPArgb);
                             using (var plate = Graphics.FromImage(logo))
                             {
-                                plate.Clear(NeutralAirlinePlate);
+                                plate.Clear(AirportBoards.AirlineLogos.NeutralPlate);
                                 plate.DrawImageUnscaled(image, 0, 0);
                             }
                         }
                 }
                 logos.Add(code, logo);
             }
+            if (logo == null) logo = AirportBoards.AirlineLogos.FallbackPlate(code);
             if (logo != null)
                 g.DrawImage(logo, card, 0, 0, logo.Width, logo.Height, GraphicsUnit.Pixel, airlineImageAttributes);
             else
             {
-                using (var plate = new SolidBrush(NeutralAirlinePlate)) g.FillRectangle(plate, card);
+                using (var plate = new SolidBrush(AirportBoards.AirlineLogos.NeutralPlate)) g.FillRectangle(plate, card);
                 DrawText(g, code, japaneseFont, card, StringAlignment.Center, Color.FromArgb(30, 48, 65));
             }
         }

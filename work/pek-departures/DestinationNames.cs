@@ -18,6 +18,12 @@ namespace PekDepartures
     {
         private static readonly Dictionary<string, DestinationName> Names = Load();
         private static readonly Dictionary<string, Dictionary<string, string>> Statuses = LoadStatuses();
+        private static readonly Dictionary<string, DestinationName> DisplayOverrides =
+            new Dictionary<string, DestinationName>(StringComparer.OrdinalIgnoreCase)
+            {
+                { Names["SIN"].English, Names["SIN"] },
+                { Names["KHI"].English, Names["KHI"] }
+            };
 
         private static Dictionary<string, DestinationName> Load()
         {
@@ -80,6 +86,24 @@ namespace PekDepartures
                 translations = Statuses["en"];
             string text;
             return translations.TryGetValue(key, out text) ? text : "";
+        }
+
+        internal static string NativeDisplay(Departure flight, out string locale)
+        {
+            locale = flight.Locale;
+            // The integrated renderer can receive labels from another airport's feed.
+            var english = (flight.EnglishDestination ?? "").Split(new[] { " / " }, StringSplitOptions.None);
+            var native = (flight.NativeDestination ?? "").Split(new[] { " / " }, StringSplitOptions.None);
+            if (english.Length != native.Length) return flight.NativeDestination;
+            for (int index = 0; index < english.Length; index++)
+            {
+                string name = Regex.Replace(english[index], @"\s*\([^()]+\)\s*$", "").Trim();
+                DestinationName display;
+                if (!DisplayOverrides.TryGetValue(name, out display)) continue;
+                native[index] = display.Native;
+                if (index == 0) locale = display.Locale;
+            }
+            return string.Join(" / ", native);
         }
     }
 }

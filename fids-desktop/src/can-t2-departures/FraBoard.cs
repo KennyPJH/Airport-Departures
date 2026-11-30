@@ -99,6 +99,9 @@ namespace PkxDepartures
         internal int PanelRows { get; private set; }
         internal int WindowHours { get; private set; }
         internal bool CanTurn { get { return PageCount > 1; } }
+        internal bool Updating { get { return request != null; } }
+        internal bool Failed { get { return failures > 0; } }
+        internal DateTimeOffset? Updated { get { return updated; } }
         private int VisibleRows { get { return Panels * PanelRows; } }
         private int HeaderReduction { get { return Panels == 1 ? SinglePanelHeaderReduction : 0; } }
         private int RowTop { get { return StandardRowTop - HeaderReduction; } }
@@ -115,7 +118,7 @@ namespace PkxDepartures
 
         internal FraBoard(Func<DateTimeOffset, CancellationToken, Task<List<FraFeed.Flight>>> read)
         {
-            this.read = read ?? ((now, token) => FraFeed.ReadAsync(client, now, token, TerminalOnly, WindowHours));
+            this.read = read ?? ((now, token) => FraFeed.ReadAsync(client, now, token, TerminalOnly ? 1 : (int?)null, WindowHours));
             Panels = 2;
             PanelRows = MinPanelRows;
             WindowHours = 2;

@@ -15,7 +15,7 @@ namespace ChnDepartures
     {
         internal readonly string Id, Label;
         internal readonly KeyValuePair<string, FlapSource>[] Terminals;
-        internal bool HasCategories { get { return Id == "PEK" || Id == "PKX" || Id == "CAN" || Id == "XMN" || Id == "XMN-demo" || Id == "HND"; } }
+        internal bool HasCategories { get { return Id == "PEK" || Id == "PKX" || Id == "CAN" || Id == "XMN" || Id == "HND"; } }
 
         internal FeedAirport(string id, string label, params KeyValuePair<string, FlapSource>[] terminals)
         {
@@ -31,21 +31,21 @@ namespace ChnDepartures
         internal readonly FeedAirport[] Airports;
         private readonly Dictionary<string, IDisposable> native = new Dictionary<string, IDisposable>();
 
-        internal IntegratedFeeds()
+        internal IntegratedFeeds(bool testing = false)
         {
+            // Offline checks use the same airport IDs and selectors as the live application.
+            string xiamen = testing ? "XMN-demo" : "XMN";
+            string itami = testing ? "ITM-demo" : "ITM";
             Airports = new[]
             {
                 new FeedAirport("PEK", "北京 · 首都机场", Entry("T3", Native("PEK_T3", "PEK", "T3")), Entry("T2", Native("PEK_T2", "PEK", "T2"))),
                 new FeedAirport("PKX", "北京 · 大兴机场", Entry("全部", Native("PKX", "PKX", ""))),
                 new FeedAirport("CAN", "广州 · 白云机场", Terminal("T2", "CAN"), Entry("T3", Native("CAN_T3", "CAN", "T3"))),
-                new FeedAirport("XMN", "厦门 · 高崎机场", Terminal("全部", "XMN"), Terminal("T3", "XMN"), Terminal("T4", "XMN")),
+                new FeedAirport("XMN", "厦门 · 高崎机场", Terminal("全部", xiamen), Terminal("T3", xiamen), Terminal("T4", xiamen)),
                 new FeedAirport("HKG", "香港 · 赤鱲角機場", Entry("T1", Native("HKG", "HKG", "T1"))),
-                new FeedAirport("FRA", "法兰克福 · FRA", Terminal("全部", "FRA"), Terminal("T1", "FRA T1"), Terminal("T2", "FRA")),
+                new FeedAirport("FRA", "法兰克福 · FRA", Terminal("全部", "FRA"), Terminal("T1", "FRA T1"), Terminal("T3", "FRA T3")),
                 new FeedAirport("HND", "东京 · 羽田机场", Terminal("全部", "HND-all")),
-                new FeedAirport("ITM", "大阪 · 伊丹机场", Terminal("全部", "ITM")),
-                new FeedAirport("XMN-demo", "厦门 · 演示", Terminal("全部", "XMN-demo"), Terminal("T3", "XMN-demo"), Terminal("T4", "XMN-demo")),
-                new FeedAirport("FRA-demo", "法兰克福 · 演示", Terminal("全部", "FRA-demo"), Terminal("T1", "FRA-demo"), Terminal("T2", "FRA-demo")),
-                new FeedAirport("ITM-demo", "大阪 · 伊丹演示", Terminal("全部", "ITM-demo"))
+                new FeedAirport("ITM", "大阪 · 伊丹机场", Terminal("全部", itami))
             };
         }
 
@@ -70,6 +70,7 @@ namespace ChnDepartures
             return new FlapSource(airport.Label, source.Code, source.Zone.Id, async (hours, token) =>
             {
                 var rows = await source.Read(hours, token).ConfigureAwait(false);
+                if (airport.Id == "FRA") return rows;
                 return rows.Where(row =>
                     (terminal == "全部" || SameTerminal(row.Terminal, terminal) ||
                         (string.IsNullOrEmpty(row.Terminal) && airport.Id == "PEK")) &&
@@ -186,8 +187,12 @@ namespace ChnDepartures
             AirportModule.Set(flight, "International", xmn ? row.International : (bool?)international);
             AirportModule.Set(flight, "Destination", row.XmnFlight != null && xmn ? row.XmnFlight.Destination : row.Destination);
             AirportModule.Set(flight, "EnglishDestination", string.IsNullOrEmpty(row.English) ? row.Destination : row.English);
-            AirportModule.Set(flight, "NativeDestination", row.CanFlight == null ? row.Destination : row.CanFlight.NativeDestination);
-            AirportModule.Set(flight, "Locale", row.CanFlight == null ? "" : row.CanFlight.Locale);
+            // PEK T3's own feed already supplies the third-language name and locale.
+            if (type.Namespace != "PekDepartures" || row.Original == null || row.Original.GetType() != type)
+            {
+                AirportModule.Set(flight, "NativeDestination", row.CanFlight == null ? row.Destination : row.CanFlight.NativeDestination);
+                AirportModule.Set(flight, "Locale", row.CanFlight == null ? "" : row.CanFlight.Locale);
+            }
             AirportModule.Set(flight, "Gate", row.Gate);
             AirportModule.Set(flight, "Status", status);
             AirportModule.Set(flight, "EnglishStatus", statusEnglish);

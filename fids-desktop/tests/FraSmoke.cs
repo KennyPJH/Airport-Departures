@@ -75,7 +75,7 @@ namespace PkxDepartures
                 calls++;
                 Require(url.Contains("&page=" + calls + "&"), "Wrong FRA page.");
                 return Task.FromResult(calls == 1 ? first : second);
-            }, CancellationToken.None, true).GetAwaiter().GetResult();
+            }, CancellationToken.None, 1).GetAwaiter().GetResult();
             Require(calls == 2 && flights.Count == 2, "FRA window, pagination, train or T3 exclusion failed.");
             Require(flights[1].Time.Day == 27 && flights[1].Time.Hour == 0 && flights[1].Number == "LH234",
                 "Midnight or offset conversion failed.");
@@ -107,7 +107,7 @@ namespace PkxDepartures
             string third = Page(3, Row("2026-11-27T11:00:00+08:00", "LH 270", "1", "A321"));
             var extended = FraFeed.ReadAsync(now, (url, token) => Task.FromResult(
                 Uri.UnescapeDataString(url).EndsWith("2026-11-25T23:00:00.000Z") ? dayStart : new[] { first, second, third }[calls++]),
-                CancellationToken.None, false, 3).GetAwaiter().GetResult();
+                CancellationToken.None, null, 3).GetAwaiter().GetResult();
             Require(calls == 3 && extended.Count == 5 && extended.Any(f => f.Number == "LH236"),
                 "Extending the time window did not load later departures.");
 
@@ -141,32 +141,39 @@ namespace PkxDepartures
                 var flights = FraFeed.ReadAsync(morning, (url, token) => {
                     queries.Add(Uri.UnescapeDataString(url));
                     return Task.FromResult(schedule);
-                }, CancellationToken.None, true, hours).GetAwaiter().GetResult();
+                }, CancellationToken.None, 1, hours).GetAwaiter().GetResult();
                 Require(queries.Count == 2 && queries[1].EndsWith("2026-11-27T23:00:00.000Z") &&
                     flights.First().Number == "LH201" && flights.Last().Number == last[hours - 1],
                     "The T1 morning window did not start at the first local flight and respect its selected duration.");
             }
 
             var airport = FraFeed.ReadAsync(morning, (url, token) => Task.FromResult(schedule),
-                CancellationToken.None, false, 1).GetAwaiter().GetResult();
+                CancellationToken.None, null, 1).GetAwaiter().GetResult();
             Require(airport.Select(flight => flight.Number).SequenceEqual(new[] { "DE101", "LH201" }),
                 "The airport-wide morning window was anchored to the wrong scope or a train.");
+            var terminal3 = FraFeed.ReadAsync(morning, (url, token) => Task.FromResult(schedule),
+                CancellationToken.None, 3, 1).GetAwaiter().GetResult();
+            Require(terminal3.Select(flight => flight.Number).SequenceEqual(new[] { "DE101" }),
+                "The T3 morning window included other terminals.");
+            var closedTerminal = FraFeed.ReadAsync(morning, (url, token) => Task.FromResult(schedule),
+                CancellationToken.None, 2, 1).GetAwaiter().GetResult();
+            Require(closedTerminal.Count == 0, "A terminal without departures must return an empty list.");
             var afterFirst = FraFeed.ReadAsync(DateTimeOffset.Parse("2026-11-28T05:43:00+01:00"),
-                (url, token) => Task.FromResult(schedule), CancellationToken.None, true, 1).GetAwaiter().GetResult();
+                (url, token) => Task.FromResult(schedule), CancellationToken.None, 1, 1).GetAwaiter().GetResult();
             Require(afterFirst.First().Number == "LH201" && afterFirst.Last().Number == "LH206",
                 "Normal rolling selection and the 15-minute lookback did not resume after the first flight.");
 
             var midday = FraFeed.ReadAsync(DateTimeOffset.Parse("2026-11-28T10:30:00+01:00"), (url, token) => Task.FromResult(
                 Uri.UnescapeDataString(url).EndsWith("2026-11-27T23:00:00.000Z") ? schedule :
                 Page(1, 1, Row("2026-11-28T12:00:00+01:00", "LH 209", "1", "A321"))),
-                CancellationToken.None, true, 1).GetAwaiter().GetResult();
+                CancellationToken.None, 1, 1).GetAwaiter().GetResult();
             Require(midday.Count == 0, "A daytime gap was incorrectly treated as the overnight window.");
 
             int calls = 0;
             var justAfterMidnight = FraFeed.ReadAsync(DateTimeOffset.Parse("2026-11-28T00:05:00+01:00"), (url, token) => {
                 calls++;
                 return Task.FromResult(schedule);
-            }, CancellationToken.None, true, 1).GetAwaiter().GetResult();
+            }, CancellationToken.None, 1, 1).GetAwaiter().GetResult();
             Require(calls == 1 && justAfterMidnight.First().Number == "LH201",
                 "The local midnight lookup should reuse the first page when it already covers midnight.");
             Console.WriteLine("PASS: FRA morning windows of 1–4 hours, airport scope, Berlin midnight and daytime gaps.");

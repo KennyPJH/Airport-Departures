@@ -87,13 +87,14 @@ namespace ChnDepartures
             layout = Choice("屏幕布局", 5, MainWindow.LayoutChoices.Select(MainWindow.LayoutName));
 
             mode.SelectedIndex = profile == null ? 0 : 1;
-            style.SelectedIndex = profile == null ? Array.FindIndex(MainWindow.Styles, item => item.Key == "FIDS-2") :
-                Array.FindIndex(MainWindow.Styles, item => item.Key == profile.Style);
-            airport.SelectedIndex = Array.FindIndex(airports, item => item.Id == (profile == null ? "FRA" : profile.Airport));
+            string initialStyle = profile == null ? "FIDS-2" : MainWindow.ActiveStyleId(profile.Style);
+            var defaults = MainWindow.DefaultFeed(initialStyle);
+            style.SelectedIndex = Array.FindIndex(MainWindow.Styles, item => item.Key == initialStyle);
+            airport.SelectedIndex = Array.FindIndex(airports, item => item.Id == (profile == null ? defaults.Key : profile.Airport));
             hours.SelectedIndex = Array.IndexOf(DisplaySettings.HourOptions, profile == null ? 4 : profile.Hours);
             layout.SelectedIndex = Array.IndexOf(MainWindow.LayoutChoices, profile == null ? DisplayLayout.Automatic : profile.Layout);
             currentAirport = airports[airport.SelectedIndex];
-            LoadTerminals(profile == null ? "T1" : profile.Terminal);
+            LoadTerminals(profile == null ? defaults.Value : profile.Terminal);
 
             mode.SelectedIndexChanged += (sender, args) => UpdateMode();
             airport.SelectedIndexChanged += (sender, args) =>
@@ -103,6 +104,12 @@ namespace ChnDepartures
                 string saved;
                 terminals.TryGetValue(currentAirport.Id, out saved);
                 LoadTerminals(saved);
+            };
+            style.SelectedIndexChanged += (sender, args) =>
+            {
+                var choice = MainWindow.DefaultFeed(MainWindow.Styles[style.SelectedIndex].Key);
+                airport.SelectedIndex = Array.FindIndex(airports, item => item.Id == choice.Key);
+                terminal.SelectedItem = choice.Value;
             };
             UpdateMode();
         }

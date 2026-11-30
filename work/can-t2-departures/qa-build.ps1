@@ -12,7 +12,8 @@ if (-not (Test-Path -LiteralPath $compiler)) {
 }
 
 Add-Type -AssemblyName System.Drawing
-$iconFile = Join-Path $source 'app.ico'
+New-Item -ItemType Directory -Path $destination -Force | Out-Null
+$iconFile = Join-Path $destination 'app.ico'
 $bitmap = [System.Drawing.Bitmap]::new(64, 64)
 $drawing = [System.Drawing.Graphics]::FromImage($bitmap)
 $blue = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(42, 85, 158))
@@ -51,7 +52,6 @@ finally {
     $bitmap.Dispose()
 }
 
-New-Item -ItemType Directory -Path $destination -Force | Out-Null
 $fileName = if ($ScreenSaver) { 'PKX-Departures-HD.scr' } elseif ($Hd) { 'CAN-T2-Departures.exe' } else { 'CAN-T2-Departures.exe' }
 $executable = if ($OutputPath) { [IO.Path]::GetFullPath($OutputPath) } else { Join-Path $destination $fileName }
 $defines = @()
@@ -59,6 +59,7 @@ $defines += '/define:PKX_HD,PKX_SAVER'
 $entryPoint = 'PkxDepartures.QualityCheck'
 $manifest = Join-Path $source 'app.manifest'
 $sources = @("$source\Program.cs", "$source\QualityCheck.cs", "$source\BoardView.cs", "$source\BoardView.Hd.cs", "$source\FlightData.cs", "$source\AirlineAlliances.cs", "$source\DestinationResolver.cs", "$source\BoardPages.cs", "$source\DisplayFonts.cs", "$source\BoardView.Saver.cs")
+$sources += (Join-Path $root 'fids-desktop\src\shared-departures\AirlineLogos.cs')
 
 if ($ScreenSaver) {
     $entryPoint = 'PkxDepartures.ScreenSaver'
@@ -84,11 +85,15 @@ foreach ($family in @('Tahoma','Nirmala UI','Leelawadee UI','Segoe UI','Ebrima',
     $resources += "/resource:$font,Pkx.Font.$family.gz"
 }
 $resources += "/resource:$languageSource\fonts\Myanmar Text.gz,Pkx.Font.Myanmar Text.gz"
-& $compiler /nologo /target:exe /optimize+ /platform:anycpu /warnaserror+ /codepage:65001 `
-    "/out:$executable" "/main:$entryPoint" "/win32manifest:$manifest" "/win32icon:$iconFile" `
-    "/reference:$framework\System.Net.Http.dll" "/reference:$framework\System.Web.Extensions.dll" "$source\..\shared-departures\FlightDisplayRules.cs" `
-    @defines @resources @sources
-if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE." }
+$arguments = @(
+    '/nologo', '/target:exe', '/optimize+', '/platform:anycpu', '/warnaserror+', '/codepage:65001'
+    "/out:$executable", "/main:$entryPoint", "/win32manifest:$manifest", "/win32icon:$iconFile"
+    "/reference:$framework\System.Net.Http.dll", "/reference:$framework\System.Web.Extensions.dll", "$source\..\shared-departures\FlightDisplayRules.cs"
+    $defines
+    $resources
+    $sources
+)
+& (Join-Path $shared 'Invoke-CSharpCompiler.ps1') -Compiler $compiler -Destination $destination -Arguments $arguments
 Get-Item -LiteralPath $executable
 
 

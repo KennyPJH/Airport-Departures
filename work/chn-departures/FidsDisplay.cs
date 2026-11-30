@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using ChnDepartures;
 
 namespace PkxDepartures
 {
@@ -26,7 +27,7 @@ namespace PkxDepartures
                 };
         }
 
-        internal async Task ConfigureIntegrated(DisplayStyle style, FlapSource source, int hours, DisplayLayout layout)
+        internal async Task ConfigureIntegrated(DisplayStyle style, FlapSource source, int hours)
         {
             fra.Activate(false);
             itami.Activate(false);
@@ -34,17 +35,51 @@ namespace PkxDepartures
             settings.Style = style;
             settings.Source = source;
             settings.Hours = hours;
-            settings.Layout = layout <= DisplayLayout.FourAcross ? layout : DisplayLayout.Automatic;
+            settings.Layout = DisplayLayout.Automatic;
             ApplySource();
             await ConfigureWindowAsync();
             SelectStyle();
             footer.Hide();
         }
 
-        internal void ChangeIntegratedLayout(DisplayLayout layout) { SelectLayout(layout); }
+        internal void ChangeIntegratedLayout(DisplayLayout layout, int portraitPanels)
+        {
+            SelectLayout(layout);
+            if (showXmn && portraitPanels > 1)
+                xmn.ConfigureLayout(layout, true, portraitPanels);
+        }
         internal Control IntegratedBoard { get { return showXmn ? (Control)xmn : showFra ? (Control)fra : showItami ? (Control)itami : board; } }
-        internal string IntegratedStatus { get { return connection.Text; } }
+        internal ModuleStatus ReadIntegratedStatus()
+        {
+            if (showXmn)
+                return new ModuleStatus { Updating = xmn.Updating, Failed = xmn.Failed, Updated = xmn.Updated, Demo = IntegratedDemo };
+
+            var updated = showFra ? fra.Updated : itami.Updated;
+            return new ModuleStatus
+            {
+                Updating = showFra ? fra.Updating : !itami.CanRefresh,
+                Failed = showFra ? fra.Failed : itami.Error.Length > 0,
+                Updated = updated.HasValue ? settings.Source.LocalTime(updated.Value).DateTime : (DateTime?)null,
+                Demo = IntegratedDemo
+            };
+        }
         internal bool IntegratedDemo { get { return !settings.Source.Live; } }
+
+        internal void MoveIntegratedMenuCommands(ContextMenuStrip target)
+        {
+            target = target ?? menu;
+            foreach (var item in new[] { refreshItem, previousItem, nextItem, pauseItem, languageItem })
+            {
+                if (item.Owner == target) continue;
+                item.Owner.Items.Remove(item);
+                target.Items.Add(item);
+            }
+        }
+
+        internal void RefreshIntegratedMenuCommands()
+        {
+            UpdateFooter();
+        }
 
         internal void IntegratedKey(Keys key)
         {

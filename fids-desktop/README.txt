@@ -91,7 +91,7 @@ PER 已内置为珀斯 / Perth。新目的地或经停三字代码后台查询 W
 
 五、公开源码版的字体处理
 思源黑体 CN Medium 和 Roboto Black 900 随包附带，按 OFL 内嵌。
-厦门模式的航班号、共享航班号、日期时间、计划起飞和登机时间使用 Roboto Black 900。
+厦门模式的航班号、共享航班号、日期时间、计划起飞、登机时间、英文目的地和英文状态使用 Roboto Black 900。登机口采用常规字重。
 Arial、Tahoma、Nirmala UI、Leelawadee UI、Segoe UI、Ebrima、Malgun Gothic、
 Myanmar Text 使用 Windows 已安装字体；不附带或嵌入微软字体二进制文件。
 运行电脑应安装对应语言的 Windows 字体或语言功能，否则可能使用系统替代字体。
