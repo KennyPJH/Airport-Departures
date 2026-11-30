@@ -16,7 +16,13 @@ ANA 公布 NH223 羽田至法兰克福、NH211 羽田至伦敦。JAL 的 2026 �
 
 ## 标志与数据
 
-按用户照片中的牌面估算，标志位取 52 × 26 个布局单位。伊丹牌面为 176 × 38。羽田官网提供的图像常见为 180 × 70，渲染时等比居中。JL、CA、CZ、UA 使用伊丹原始标志重新排版，CX 按现场配色反白。官网给 3U、IB、MS、OS、VS、ZH 返回灰底三字码，这六家使用项目已有标志制作短牌。每个专用标志的来源记录在 [sources.tsv](../fids-desktop/src/can-t2-departures/haneda-assets/sources.tsv)。其他机场切换至本版式时，额外航司可调用已有伊丹牌。
+执飞和共享栏均使用 52 × 26 个布局单位的短牌，源图为 208 × 104 像素。189 个代码各有独立成品，包含伊丹库的全部 179 个代码。沿用伊丹组合时去掉长牌两端的留白，按原比例重新放置图文。JL 保留上鹤下字，MF 用羽田官网的上鹭下字，VN 用品牌手册中的深青底纵向组合，AF 用航司官方应用的缩写与红色饰带。每行素材记录列出实际输入文件、底色和来源。[选版清单](../fids-desktop/src/can-t2-departures/haneda-assets/sources.tsv) · [越航 VI，第 5 页](https://www.vietnamairlines.com/content/dam/legacy-site-assets/FilesDownload/AboutUs/Corporate-Identity/GSM-2017-Web1.pdf#page=5) · [厦航机场用图](https://tokyo-haneda.com/site_resource/flight/img/logo/CXA.png) · [法航官方应用](https://apps.apple.com/fr/app/id391968627)
+
+2026 年 12 月 1 日核对羽田官网，国内线名录有 6 个代码，国际线名录有 48 个，合并去重为 52 个。另核对官网当天返回的 12 月 1 至 7 日计划，国内出港 3,535 条、国际出港 1,162 条，执飞栏和共享栏合计出现 72 个代码。两项合并去重为 77 个。名录可能保留暂停运营的品牌，计划表也会随航季调整。[国内线名录](https://tokyo-haneda.com/site_resource/flight/data/dms/company_list.json) · [国际线名录](https://tokyo-haneda.com/site_resource/flight/data/int/company_list.json) · [羽田航班查询](https://tokyo-haneda.com/flight/int_search.html)
+
+覆盖表另列 Japan Transocean Air、J-AIR、ANA Wings 和 AirJapan 四个集团承运人代码。大屏按机场提供的航班号取标，机场以 JL 或 NH 发布时沿用对应品牌。A1、H1、W2 在本次班表中均出现在共享栏。覆盖表的 first 指机场返回的首个航班号，shared 指同一条记录随后列出的号码。[逐项覆盖表](../fids-desktop/src/can-t2-departures/haneda-assets/coverage.tsv) · [羽田国内线联署说明](https://www.airdo.jp/corporate/release/2026/release-10618.html) · [ANA 对 AirJapan 航班标示的说明](https://www.ana.co.jp/en/id/guide/air-japan/)
+
+在源码根目录运行 `python fids-desktop/src/can-t2-departures/haneda-assets/draw_plates.py --check`，可离线核对覆盖清单、成品尺寸和重制像素。省略 `--check` 会重新生成短牌，附加 `--sheet 文件名.png` 可导出每枚标志以 52 × 26 像素显示的校样。
 
 航班号和共享号来自羽田官网同一条记录的 airlines 列表，航站楼和登机口分别取 terminal.terminal 和 options 内的登机口字段。日、中、韩目的地名称按机场代码匹配官网城市表。缺少翻译时保留已有名称。T3 现场记录明确写到日语与韩语同页、英语与中文同页，两组交替显示。[拍摄者记录及视频入口](https://ys223.blogspot.com/2017/06/blog-post_16.html#:~:text=日本語と韓国語、英語と中国語)
 
