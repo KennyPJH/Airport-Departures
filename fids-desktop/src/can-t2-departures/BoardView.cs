@@ -438,7 +438,7 @@ namespace PkxDepartures
                 float width = source.Width * scale;
                 float height = source.Height * scale;
                 var target = new RectangleF(mark.X + (mark.Width - width) / 2, mark.Y + (mark.Height - height) / 2, width, height);
-                
+
                 g.DrawImage(logo, target, source, GraphicsUnit.Pixel);
             }
             else
@@ -577,16 +577,3 @@ namespace PkxDepartures
         }
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-

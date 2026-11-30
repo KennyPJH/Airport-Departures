@@ -123,7 +123,3 @@ internal sealed partial class BoardView {
 }
 }
 #endif
-
-
-
-

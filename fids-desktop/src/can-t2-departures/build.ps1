@@ -96,9 +96,3 @@ if ((Test-Path -LiteralPath $projectFont -PathType Leaf) -and $projectFont -ne $
     Copy-Item -LiteralPath $projectFont -Destination $outputFont -Force
 }
 Get-Item -LiteralPath $executable
-
-
-
-
-
-
