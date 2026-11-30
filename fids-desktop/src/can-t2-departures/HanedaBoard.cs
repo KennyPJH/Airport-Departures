@@ -127,7 +127,7 @@ namespace PkxDepartures
             {
                 g.FillRectangle(titleBar, 0, 0, HndWidth, 107);
                 DrawDepartureIcon(g);
-                HndText(g, hanedaJapanese ? "出 発   출발" : "Departures  出 发", title, 69, 6, 760, 56, HndInk);
+                HndText(g, hanedaJapanese ? "出 発   출발편" : "Departures  出 发", title, 69, 6, 760, 56, HndInk);
                 HndText(g, now.ToString("H:mm", CultureInfo.InvariantCulture), title, 1090, 6, 170, 56, HndInk, StringAlignment.Far);
                 string[] top = hanedaJapanese ? JapaneseHead : EnglishHead;
                 string[] lower = hanedaJapanese ? KoreanHead : ChineseHead;
@@ -166,8 +166,8 @@ namespace PkxDepartures
         private static readonly int[] HndColumns = { 18, 97, 176, 510, 826, 899, 1009 };
         private static readonly string[] EnglishHead = { "Scheduled", "Estimated", "Destination", "Flight", "Terminal", "Gate", "Remarks" };
         private static readonly string[] ChineseHead = { "准点", "时间变更", "飞往", "航班号", "航站楼", "登机口", "备注" };
-        private static readonly string[] JapaneseHead = { "定刻", "変更", "行先", "便名", "ターミナル", "搭乗口", "備考" };
-        private static readonly string[] KoreanHead = { "예정", "변경", "목적지", "편명", "터미널", "탑승구", "비고" };
+        private static readonly string[] JapaneseHead = { "定刻", "変更時刻", "行先", "便名", "ターミナル", "搭乗口", "備考" };
+        private static readonly string[] KoreanHead = { "정각", "변경", "행선지", "편명", "터미널", "탑승구", "비고" };
 
         private static void DrawDepartureIcon(Graphics g)
         {
@@ -235,9 +235,9 @@ namespace PkxDepartures
             { English = en; Asian = asian; Highlight = highlight; }
         }
         private static readonly HanedaStatus NewGate = new HanedaStatus("New Gate  登机口变更", "搭乗口変更  탑승구 변경");
-        private static readonly HanedaStatus BoardingNow = new HanedaStatus("Now Boarding  正在登机", "搭乗ご案内中  탑승 중");
-        private static readonly HanedaStatus FinalCall = new HanedaStatus("Final Call  最后通知", "最終案内  최종 안내");
-        private static readonly HanedaStatus CheckIn = new HanedaStatus("Check In  办理登机手续", "搭乗手続中  탑승 수속 중", false);
+        private static readonly HanedaStatus BoardingNow = new HanedaStatus("Now Boarding  正在登机", "搭乗中  탑승중");
+        private static readonly HanedaStatus FinalCall = new HanedaStatus("Final Call  最后通知", "最終搭乗案内  마지막 탑승 안내");
+        private static readonly HanedaStatus CheckIn = new HanedaStatus("Check In  办理登机手续", "搭乗手続中  탑승 수속중", false);
         private static readonly Dictionary<string, HanedaStatus> Statuses = new Dictionary<string, HanedaStatus>
         {
             { "BOARDING", BoardingNow }, { "NOW BOARDING", BoardingNow },
@@ -247,8 +247,9 @@ namespace PkxDepartures
             { "CANCELLED", new HanedaStatus("Cancelled  航班取消", "欠航  결항") },
             { "DELAYED", new HanedaStatus("Delayed  晚点（延误）", "遅延  지연") },
             { "NEW TIME", new HanedaStatus("New Time  航班时间变更", "時刻変更  시간 변경") },
+            { "GATE CLOSED", new HanedaStatus("Gate Closed  登机结束", "搭乗終了  탑승 종료", false) },
             { "CHECK-IN", CheckIn }, { "CHECK IN", CheckIn },
-            { "CODE SHARE", new HanedaStatus("Code Share  代码共享航班", "共同運航便  공동운항편", false) }
+            { "CODE SHARE", new HanedaStatus("Code Share  代码共享航班", "共同運航便  공동 운항편", false) }
         };
 
         private void HndFlightNumber(Graphics g, string number, string airline, int x, int y, Font font)
