@@ -1,0 +1,35 @@
+本包现有数据来源与维护入口
+这里记录当前源码使用的服务地址，不表示机场授予了正式接口授权或持续可用性承诺。
+
+HKG
+https://www.hongkongairport.com/flightinfo-rest/rest/
+入口：work/hkg-departures/FlightData.cs。
+
+PEK T2/T3
+https://www.bcia.com.cn/bcia/flight/coloudflightlist
+入口：work/shared-departures/PekFlightTransport.cs。
+按日期/时段读取并合并，分别筛选T2/T3出港记录，保留登机口与状态字段。
+机场字段到显示字段的映射：各目录 AirportFeed.cs。
+
+PKX
+https://wechat.bdia.com.cn/service/flt/getSecreenFlight
+入口：work/pkx-departures/FlightData.cs。
+请求参数、分页大小、日期合并、目的地、共享代码、登机口、状态及延误原因解析均包含在源码内。
+
+CAN T2/T3
+https://api.baiyunairport.top/flight-info/queryDisplayScreen
+前端来源：https://mobile.baiyunairport.com/
+入口：两个模块各自的 FlightData.cs，terminal分别为T2和T3。
+在线新目的地补充：https://query.wikidata.org/sparql
+入口：DestinationResolver.cs。本地名称和多语言字典也随包包含。
+
+XMN
+https://www.xiamenairport.com.cn/hbxx/hbxx.aspx
+入口：work/xmn-departures/XmnFeed.cs。
+读取官网HTML并解析，按T3国内、T3国际/港澳台、T4国内分组。
+
+使用方式
+上述模块现有读取代码无需用户提供API密钥，但服务可能发生限流、停机、字段调整或访问策略变化。
+修改数据源时请核对机场、航站楼、日期、实际执飞与共享代码关系，并保留未知状态的空值。
+源码打包/离线界面测试不等于已重新确认发布当天每个上游接口在线。
+不要将缓存、预计登机时间或状态名称映射伪装成机场提供的实际登机事件。

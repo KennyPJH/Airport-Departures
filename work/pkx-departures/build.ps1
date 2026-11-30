@@ -1,0 +1,91 @@
+﻿param([string]$OutputPath, [switch]$Hd, [switch]$ScreenSaver)
+
+$ErrorActionPreference = 'Stop'
+
+$source = $PSScriptRoot
+$shared = Join-Path (Split-Path -Parent $source) 'shared-departures'
+$root = Split-Path -Parent (Split-Path -Parent $source)
+$destination = Join-Path $root 'outputs\pkx-departures'
+$compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+if (-not (Test-Path -LiteralPath $compiler)) {
+    $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
+}
+
+Add-Type -AssemblyName System.Drawing
+$iconFile = Join-Path $source 'app.ico'
+$bitmap = [System.Drawing.Bitmap]::new(64, 64)
+$drawing = [System.Drawing.Graphics]::FromImage($bitmap)
+$blue = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(42, 85, 158))
+$yellow = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(212, 111, 58))
+$white = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(234, 243, 255))
+$png = [System.IO.MemoryStream]::new()
+try {
+    $drawing.Clear([System.Drawing.Color]::FromArgb(13, 19, 43))
+    foreach ($row in @(11, 26, 41)) {
+        $drawing.FillRectangle($blue, 7, $row, 50, 12)
+        $drawing.FillRectangle($white, 12, ($row + 4), 22, 4)
+        $drawing.FillRectangle($yellow, 43, $row, 9, 12)
+    }
+    $bitmap.Save($png, [System.Drawing.Imaging.ImageFormat]::Png)
+    $file = [System.IO.File]::Create($iconFile)
+    $writer = [System.IO.BinaryWriter]::new($file)
+    try {
+        $writer.Write([uint16]0)
+        $writer.Write([uint16]1)
+        $writer.Write([uint16]1)
+        $writer.Write([byte[]]@(64, 64, 0, 0))
+        $writer.Write([uint16]1)
+        $writer.Write([uint16]32)
+        $writer.Write([uint32]$png.Length)
+        $writer.Write([uint32]22)
+        $writer.Write($png.ToArray())
+    }
+    finally { $writer.Dispose() }
+}
+finally {
+    $png.Dispose()
+    $white.Dispose()
+    $yellow.Dispose()
+    $blue.Dispose()
+    $drawing.Dispose()
+    $bitmap.Dispose()
+}
+
+New-Item -ItemType Directory -Path $destination -Force | Out-Null
+$fileName = if ($ScreenSaver) { 'PKX-Departures-HD.scr' } elseif ($Hd) { 'PKX-Departures-HD.exe' } else { 'PKX Departures.exe' }
+$executable = if ($OutputPath) { [IO.Path]::GetFullPath($OutputPath) } else { Join-Path $destination $fileName }
+$defines = @()
+if ($Hd -or $ScreenSaver) { $defines += '/define:PKX_HD'; $defines += '/define:PKX_SAVER' }
+$entryPoint = 'PkxDepartures.Program'
+$manifest = Join-Path $source 'app.manifest'
+$sources = @("$source\Program.cs", "$source\BoardView.cs", "$source\BoardView.Hd.cs", "$source\FlightData.cs", "$source\DisplayFonts.cs")
+if ($Hd -or $ScreenSaver) { $sources += (Join-Path $source 'BoardView.Saver.cs') }
+if ($ScreenSaver) {
+    $entryPoint = 'PkxDepartures.ScreenSaver'
+    $manifest = Join-Path $shared 'screen-saver.manifest'
+    $sources += (Join-Path $shared 'ScreenSaver.cs')
+}
+$framework = Split-Path -Parent $compiler
+$resources = @("/resource:$source\airports.tsv,Pkx.Airports")
+foreach ($family in @('SourceHanCNMedium', 'Arial')) {
+    $resources += "/resource:$source\fonts\$family.gz,Pkx.Font.$family.gz"
+}
+$resources += @(Get-ChildItem -LiteralPath "$source\logos" -Filter '*.png' | ForEach-Object {
+    "/resource:$($_.FullName),Pkx.Logo.$($_.Name)"
+})
+$languageSource = Join-Path (Split-Path -Parent $source) 'shared-departures'
+$sources += @("$languageSource\DestinationLanguages.cs", "$languageSource\NativeStatus.cs", "$languageSource\ScriptText.cs")
+$resources += "/resource:$languageSource\native-destinations.tsv,Native.Destinations"
+$resources += "/resource:$languageSource\native-status.tsv,Native.Statuses"
+foreach ($family in @('Tahoma','Nirmala UI','Leelawadee UI','Segoe UI','Ebrima','Malgun Gothic')) {
+    $font = Join-Path (Split-Path -Parent $source) "pek-departures\fonts\$family.gz"
+    $resources += "/resource:$font,Pkx.Font.$family.gz"
+}
+$resources += "/resource:$languageSource\fonts\Myanmar Text.gz,Pkx.Font.Myanmar Text.gz"
+& $compiler /nologo /target:winexe /optimize+ /platform:anycpu /warnaserror+ /codepage:65001 `
+    "/out:$executable" "/main:$entryPoint" "/win32manifest:$manifest" "/win32icon:$iconFile" `
+    "/reference:$framework\System.Net.Http.dll" "/reference:$framework\System.Web.Extensions.dll" "$source\..\shared-departures\FlightDisplayRules.cs" `
+    @defines @resources @sources "$shared\StatusFooterLayout.cs"
+if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE." }
+Get-Item -LiteralPath $executable
+

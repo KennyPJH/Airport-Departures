@@ -1,0 +1,3 @@
+﻿1.0.5 source-only build and screen saver checks: PASS
+PASS: exact embedded source modules, five airports/seven renderers/fourteen terminal-category selections; unified footer; no mixed traffic; shortcuts; XMN 1-4 panels; PEK T2 2x2; fullscreen; repeated switching; original menus; update status/time; four-colour icon.
+PASS: 14-item exact order; complete 2/3-language page rounds; preview-host 14 switches and wrap; XMN landscape; 4 screen aspect ratios; upward airport transition.

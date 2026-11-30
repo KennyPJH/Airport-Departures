@@ -1,0 +1,11 @@
+/outputs/
+/bin/
+/releases/
+*.exe
+*.scr
+*.zip
+*.rsp
+*.log
+*.tmp
+.vs/
+*.user

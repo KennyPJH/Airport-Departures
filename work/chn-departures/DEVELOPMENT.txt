@@ -1,0 +1,29 @@
+﻿整合版开发说明
+
+固定输出：outputs/chn-departures/CHN-Departures.exe。
+编译：powershell.exe -NoProfile -ExecutionPolicy Bypass -File work/chn-departures/build.ps1
+正式发布后同步保留 CHN-Departures-<版本>.exe，并核对两文件哈希一致。
+
+结构
+AirportCatalog.cs：机场、城市、底栏名称、航站楼/类别及模块映射。
+AirportModule.cs：显示模块适配；复用原窗口及大屏，隐藏原底栏，移除混合出港和窗口级菜单项。
+MainWindow.cs：统一窗口、机场/航班选择、主窗口全屏和快捷键路由。
+UnifiedFooter.cs：统一底栏、窄窗口换行、左右文字留白对齐。
+DisplayFonts.cs：嵌入底栏字体。
+
+模块
+build.ps1 从各机场 outputs 目录的不带版本号 exe 读取最新模块，原字节嵌入为 Chn.Module.<ID>。
+运行时仅加载需要的模块；原字体、图案、数据源与渲染保留在其原程序集内。
+modules.tsv 记录各模块版本和 SHA256。每次构建应确认对应独立版固定文件名已更新。
+更新整合版中某机场时，先更新该独立模块，再重新构建整合版。
+加入新机场时，扩展编译资源表、AirportCatalog 定义，并按需要增加模块适配；保持统一底栏和窗口级快捷键。
+
+检查
+build.ps1 -Check -OutputPath <测试exe> 生成 ChnChecks。
+测试 exe 参数：<结果目录> <outputs/chn-departures/modules.tsv>，可追加 --live 检查厦门官网。
+检查 GUI exe 请使用 Start-Process -Wait -PassThru，读取其退出码及结果文件。
+覆盖资源哈希、原启动事件、十二种类别、禁用混合模式、语言/快捷键、多屏、全屏、底栏留白及图标。
+
+图标：四行底色/白线/色块，多尺寸 ICO；四个色块按 PEK T3、HKG、CAN T2、PEK T2 的原配色排列。
+
+2026-11-28：新增 CAN_T3 模块（T3 国内/国际港澳台），从独立版 CAN-T3-Departures.exe 嵌入；广州默认仍 CAN-T2-D。香港底栏类别使用“离港”。

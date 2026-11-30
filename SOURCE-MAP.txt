@@ -1,0 +1,24 @@
+界面与数据代码索引
+
+整合版
+AirportCatalog.cs：机场、航站楼和航班类型目录、默认入口、统一机场名称。
+AirportModule.cs：嵌入模块加载及原独立窗口的适配；移除国内国际混合模式。
+MainWindow.cs、UnifiedFooter.cs：统一窗口、底栏、选项、快捷键、显示屏数和全屏。
+DisplayFonts.cs：底栏字体内嵌。
+ChnChecks.cs：7个显示模块、14种航站楼/航班类别及窗口行为检查。
+build.ps1：将独立模块EXE以资源方式嵌入主程序。
+
+每个机场目录均保留 Program.cs 和 build.ps1。
+HKG：BoardView.cs为完整界面；FlightData.cs为HTTP读取、字段解析和分页。
+PEK T2/T3：BoardView*.cs、TextLayout.cs、AirlineBadges.cs为布局与动画；AirportFeed.cs和FlightData.cs为解析；shared-departures/PekFlightTransport.cs为HTTP读取及逐日缓存。
+PKX：BoardView.cs、BoardView.Hd.cs、BoardView.Saver.cs为界面、时钟和缓存动画；FlightData.cs为读取和数据模型。
+CAN T2/T3：BoardView*.cs为界面动画；BoardPages.cs为分页；FlightData.cs为数据请求解析；DestinationResolver.cs为新目的地的在线解析；AirlineAlliances.cs为联盟显示规则。
+XMN：XmnBoard*.cs为横/竖屏、翻页、背景与状态滚动；XmnFeed.cs为官网抓取解析和航站楼筛选；AirlineArtwork.cs为标志显示。
+
+资源与依赖
+fonts/*.gz：原程序使用的压缩字体，编译时作为资源嵌入。
+logos、symbols、alliances、xmn-assets：界面图案和航司/联盟标志。
+*.tsv：机场名称、目的地当地语言与状态翻译。
+PEK和其他模块有交叉引用的字体、图标和字典，须保留整个 work 目录，不要只复制单个机场目录。
+
+所有编译脚本根据自身所在目录定位依赖，不依赖开发者机器的盘符或用户目录。
