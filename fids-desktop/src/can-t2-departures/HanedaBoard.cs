@@ -301,6 +301,11 @@ namespace PkxDepartures
                 g.TranslateTransform(x + left, y);
                 g.ScaleTransform(fit, 1);
                 format.LineAlignment = StringAlignment.Center;
+                // Segoe UI falls back to the same regular CJK glyphs even for Semibold.
+                // Give those labels a light subpixel stroke while retaining their measured width.
+                if (font.Name == "Segoe UI Semibold" && text.Any(c => c >= '\u2e80' && c <= '\ud7af'))
+                    using (var edge = new SolidBrush(Color.FromArgb(78, ink)))
+                        g.DrawString(text, font, edge, new PointF(0.6f, height / 2f), format);
                 g.DrawString(text, font, brush, new PointF(0, height / 2f), format);
                 g.Restore(state);
             }
