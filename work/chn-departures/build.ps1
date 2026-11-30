@@ -63,11 +63,24 @@ foreach ($id in $modules.Keys) {
 }
 [IO.File]::WriteAllLines((Join-Path $output 'modules.tsv'),$manifest,[Text.UTF8Encoding]::new($true))
 foreach ($name in @('Program.cs','AirportCatalog.cs','AirportModule.cs','MainWindow.cs','UnifiedFooter.cs','DisplayFonts.cs','ChnScreenSaver.cs')) { $arguments += (Join-Path $source $name) }
-if($Check){$arguments += (Join-Path $source 'ChnChecks.cs'); $arguments += (Join-Path $source 'ChnSaverChecks.cs')}
+$fids = Join-Path $root 'fids-desktop'
+$inputs = & (Join-Path $fids 'src\can-t2-departures\compiler-inputs.ps1') -Framework (Split-Path -Parent $compiler)
+$arguments += '/define:CHN_HOST,PKX_HD,PKX_SAVER'
+$arguments += $inputs.References + $inputs.Resources + $inputs.Sources
+foreach ($name in @('IntegratedWindow.cs','IntegratedFeeds.cs','FidsDisplay.cs')) { $arguments += (Join-Path $source $name) }
+if($Check){
+    foreach ($name in @('ChnChecks.cs','ChnSaverChecks.cs','IntegratedChecks.cs')) { $arguments += (Join-Path $source $name) }
+}
 $response = Join-Path $output ([guid]::NewGuid().ToString('N')+'.rsp')
 try {
     [IO.File]::WriteAllLines($response,[string[]]@($arguments | ForEach-Object {'"'+$_+'"'}),[Text.UTF8Encoding]::new($true))
     & $compiler "@$response"
     if($LASTEXITCODE -ne 0){throw "Build failed: $LASTEXITCODE"}
 } finally { Remove-Item -LiteralPath $response -Force }
+$fontName = 'UniversLTStd-Cn.otf'
+$localFont = Join-Path $fids "local-fonts\$fontName"
+$outputFont = Join-Path (Split-Path -Parent $exe) $fontName
+if ((Test-Path -LiteralPath $localFont -PathType Leaf) -and $localFont -ne $outputFont) {
+    Copy-Item -LiteralPath $localFont -Destination $outputFont -Force
+}
 Get-Item -LiteralPath $exe

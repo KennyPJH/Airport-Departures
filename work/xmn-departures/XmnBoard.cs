@@ -140,6 +140,10 @@ namespace PkxDepartures
                 await RefreshAsync();
         }
 
+        private Func<DateTime> integratedClock = null;
+        private Func<CancellationToken, Task<XmnSnapshot>> integratedRead = null;
+        private DateTime SourceTime() { return integratedClock == null ? AirportFeed.BeijingTime() : integratedClock(); }
+
         internal async Task RefreshAsync()
         {
             if (!active || demo || request != null) return;
@@ -147,8 +151,8 @@ namespace PkxDepartures
             request = current;
             try
             {
-                DateTime now = AirportFeed.BeijingTime();
-                XmnSnapshot updated = await feed.ReadAsync(now, current.Token);
+                DateTime now = SourceTime();
+                XmnSnapshot updated = integratedRead == null ? await feed.ReadAsync(now, current.Token) : await integratedRead(current.Token);
                 if (request != current) return;
                 StopTransition();
                 snapshot = updated;
@@ -186,9 +190,9 @@ namespace PkxDepartures
 
         private void UpdateVisibleFlights()
         {
-            DateTime now = demo ? DemoTime : AirportFeed.BeijingTime();
+            DateTime now = demo ? DemoTime : SourceTime();
             visibleFlights = snapshot == null ? new XmnFlight[0] : snapshot.Flights
-                .Where(flight => IsVisible(flight, now, Filter))
+                .Where(flight => integratedRead != null || IsVisible(flight, now, Filter))
                 .OrderBy(flight => flight.ActualDepartureAt ?? flight.PlannedAt ?? DateTime.MaxValue)
                 .ToArray();
             page = Math.Min(page, PageGroups - 1);
@@ -289,7 +293,7 @@ namespace PkxDepartures
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-            var now = demo ? DemoTime : AirportFeed.BeijingTime();
+            var now = demo ? DemoTime : SourceTime();
             if (Portrait)
             {
                 DrawPortrait(g, now);
@@ -357,13 +361,14 @@ namespace PkxDepartures
             if (!statusFill.IsEmpty)
                 FillTile(g, statusFill, Columns[5] + 5, y, Columns[6] - Columns[5] - 10);
             Color statusInk = statusFill.IsEmpty && status.Contains("取消") ? Color.FromArgb(255, 210, 138) : Ink;
-            DrawStatusText(g, english ? EnglishStatus(status) : status, body, statusInk,
+            DrawStatusText(g, english ? flight.IntegratedStatus ?? EnglishStatus(status) : status, body, statusInk,
                 new RectangleF(Columns[5] + 12, y, Columns[6] - Columns[5] - 24, RowHeight), StringAlignment.Center,
                 english ? 1.45f : 0.85f);
         }
 
         private string FlightRoute(XmnFlight flight)
         {
+            if (english && flight.IntegratedEnglish != null) return flight.IntegratedEnglish;
             string destination = Place(flight.Destination, flight.DestinationCode);
             return string.IsNullOrEmpty(flight.Via) ? destination : Place(flight.Via, flight.ViaCode) + " / " + destination;
         }

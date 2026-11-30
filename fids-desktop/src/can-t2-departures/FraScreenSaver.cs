@@ -167,8 +167,17 @@ namespace PkxDepartures
             source.SelectedIndex = Array.FindIndex(choices, option => option.Id == profile.Source.Id);
             hours.SelectedIndex = Array.IndexOf(DisplaySettings.HourOptions, profile.Hours);
             updateLayout();
-            style.SelectedIndexChanged += (sender, args) => { profile.Style = (DisplayStyle)style.SelectedIndex; updateLayout(); };
-            source.SelectedIndexChanged += (sender, args) => profile.Source = choices[source.SelectedIndex];
+            style.SelectedIndexChanged += (sender, args) =>
+            {
+                profile.Style = (DisplayStyle)style.SelectedIndex;
+                string defaultSource = DisplaySettings.DefaultSourceId(profile.Style);
+                source.SelectedIndex = Array.FindIndex(choices, option => option.Id == defaultSource);
+                updateLayout();
+            };
+            source.SelectedIndexChanged += (sender, args) =>
+            {
+                if (source.SelectedIndex >= 0) profile.Source = choices[source.SelectedIndex];
+            };
             hours.SelectedIndexChanged += (sender, args) => profile.Hours = DisplaySettings.HourOptions[hours.SelectedIndex];
             layout.SelectedIndexChanged += (sender, args) =>
             {

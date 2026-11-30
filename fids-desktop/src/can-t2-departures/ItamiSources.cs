@@ -20,6 +20,9 @@ namespace PkxDepartures
         internal string Number, Terminal;
         internal bool? International;
         internal DateTime? Published;
+        internal object Original = null;
+        internal string[] SharedNumbers = null;
+        internal string BoardingTime = null;
         internal Departure CanFlight;
         internal XmnFlight XmnFlight;
         internal FraFeed.Flight FraFlight;
@@ -236,7 +239,7 @@ namespace PkxDepartures
             if (flight.XmnFlight != null) return flight.XmnFlight.SharedNumbers;
             if (flight.FraFlight != null) return flight.FraFlight.Shares ?? new string[0];
             if (flight.CanFlight != null) return flight.CanFlight.Codes.Skip(1).Select(code => code.Number).ToArray();
-            return new string[0];
+            return flight.SharedNumbers ?? new string[0];
         }
 
         internal static List<FlapDeparture> SelectWindow(FlapSource source, List<FlapDeparture> rows, int hours,

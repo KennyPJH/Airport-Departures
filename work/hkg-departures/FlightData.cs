@@ -213,7 +213,7 @@ namespace HkgDepartures
             @"^(?:啟航|启航|Departed(?:\s+at)?|Dept?\.?)" + StatusTime,
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-        public static List<List<BoardRow>> Pages(IEnumerable<Departure> departures, DateTime now, int panels)
+        public static List<List<BoardRow>> Pages(IEnumerable<Departure> departures, DateTime now, int panels, bool prefiltered = false)
         {
             var pages = new List<List<BoardRow>>();
             List<BoardRow> page = null;
@@ -226,7 +226,7 @@ namespace HkgDepartures
                 DateTime cutoff = IsBoarding(flight.Status) ? now.AddHours(-4) : now.AddMinutes(-20);
                 if (estimate < cutoff)
                     continue;
-                if (flight.Scheduled > horizon && pages.Count >= panels &&
+                if (!prefiltered && flight.Scheduled > horizon && pages.Count >= panels &&
                     (pages.Count > panels || page.Count + rowCount > RowsPerPage))
                     break;
 

@@ -105,7 +105,7 @@ namespace PkxDepartures
             if (!fill.IsEmpty)
                 FillPortraitTile(g, fill, 439, y, 98);
             Color foreground = fill.IsEmpty && status.Contains("取消") ? Color.FromArgb(255, 210, 138) : Ink;
-            DrawStatusText(g, english ? EnglishStatus(status) : status, english ? small : heading, foreground,
+            DrawStatusText(g, english ? flight.IntegratedStatus ?? EnglishStatus(status) : status, english ? small : heading, foreground,
                 new RectangleF(442, y, 91, PortraitRowHeight), StringAlignment.Center, english ? 0.85f : 0.65f, 0.65f);
         }
 

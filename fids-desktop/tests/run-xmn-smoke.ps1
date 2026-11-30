@@ -179,7 +179,7 @@ try {
     if (!$fra.Visible -or $xmn.Visible -or $can.Visible) { throw 'FRA switch failed.' }
     $key.Invoke($window, @([Windows.Forms.Message]::new(), [Windows.Forms.Keys]::F9)) | Out-Null
     $key.Invoke($window, @([Windows.Forms.Message]::new(), [Windows.Forms.Keys]::F9)) | Out-Null
-    if (!$xmn.Visible -or $can.Visible -or !$demo.GetValue($xmn, $null)) { throw 'XMN switch failed.' }
+    if (!$xmn.Visible -or $can.Visible -or $demo.GetValue($xmn, $null)) { throw 'F9 did not switch back to the live XMN source.' }
     $key.Invoke($window, @([Windows.Forms.Message]::new(), [Windows.Forms.Keys]::F11)) | Out-Null
     [Windows.Forms.Application]::DoEvents()
     if ($window.FormBorderStyle -ne 'None' -or !$xmn.Visible) { throw 'XMN fullscreen failed.' }

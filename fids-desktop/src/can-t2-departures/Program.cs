@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+#if !CHN_HOST
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 #if FIDS_SCREEN_SAVER
 [assembly: System.Reflection.AssemblyTitle("FIDS")]
@@ -18,6 +19,7 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyDescription("Airport departure boards and Itami split-flap template")]
 #endif
 [assembly: System.Reflection.AssemblyVersion("1.4.0.0")]
+#endif
 
 namespace PkxDepartures
 {
@@ -74,7 +76,7 @@ namespace PkxDepartures
         }
     }
 
-    internal class DepartureWindow : Form
+    internal partial class DepartureWindow : Form
     {
         private readonly AirportFeed feed = new AirportFeed();
         private readonly CancellationTokenSource closing = new CancellationTokenSource();
@@ -287,11 +289,23 @@ namespace PkxDepartures
 
         private async Task SelectStyleAsync(DisplayStyle style)
         {
-            if (settings.Style == style) return;
-            settings.Style = style;
-            SelectStyle();
+            if (!ChangeStyle(style)) return;
             await RefreshVisibleAsync();
             UpdateFooter();
+        }
+
+        private bool ChangeStyle(DisplayStyle style)
+        {
+            if (settings.Style == style) return false;
+            settings.Style = style;
+            var source = itamiSources.Find(DisplaySettings.DefaultSourceId(style));
+            if (settings.Source != source)
+            {
+                settings.Source = source;
+                ApplySource();
+            }
+            SelectStyle();
+            return true;
         }
 
         private void SelectStyle()
@@ -575,7 +589,8 @@ namespace PkxDepartures
                             NativeDestination = row.Destination, Locale = "", Gate = row.Gate,
                             Status = row.Revised == "欠航" ? "取消" : row.Remarks,
                             EnglishStatus = row.Revised == "欠航" ? "Cancelled" : row.RemarksEnglish,
-                            BoardingTime = row.XmnFlight == null ? "" : XmnFlight.FormatTime(row.XmnFlight.Boarding)
+                            BoardingTime = row.XmnFlight == null ? row.CanFlight == null ? row.BoardingTime ?? "" : row.CanFlight.BoardingTime
+                                : XmnFlight.FormatTime(row.XmnFlight.Boarding)
                         };
                     }).ToList();
                 }

@@ -14,6 +14,7 @@ $styleType = $assembly.GetType('PkxDepartures.DisplayStyle', $true)
 $layoutType = $assembly.GetType('PkxDepartures.DisplayLayout', $true)
 $styles = @('Xiamen', 'Guangzhou', 'Frankfurt', 'Itami')
 $boards = @('xmn', 'board', 'fra', 'itami')
+$native = @{Xiamen='XMN'; Guangzhou='CAN'; Frankfurt='FRA T1'; Itami='ITM'}
 $sources = [Activator]::CreateInstance($sourceType, $true)
 $find = $sourceType.GetMethod('Find', $instance)
 
@@ -73,16 +74,21 @@ try {
             $menuLabels = @($menu.Items | Select-Object -First 4 | ForEach-Object Text)
             if (($menuLabels -join '|') -ne 'UI 版式|数据源|时间窗|屏幕布局') { throw 'Missing independent menus.' }
             $sample = $settingsType.GetField('Source',$instance).GetValue($settings)
-            $selectStyle = $type.GetMethod('SelectStyleAsync',$instance)
+            $changeStyle = $type.GetMethod('ChangeStyle',$instance)
             $selectSource = $type.GetMethod('SelectSourceAsync',$instance)
             $selectHours = $type.GetMethod('SelectWindowAsync',$instance)
             $selectLayout = $type.GetMethod('SelectLayout',$instance)
             Wait-UiTask ($selectHours.Invoke($window,@(1)))
             $selectLayout.Invoke($window,@([Enum]::Parse($layoutType,'Stacked')))
             foreach ($style in $styles) {
-                Wait-UiTask ($selectStyle.Invoke($window,@([Enum]::Parse($styleType,$style))))
-                if ($settingsType.GetField('Source',$instance).GetValue($settings) -ne $sample -or
-                    $settingsType.GetField('Hours',$instance).GetValue($settings) -ne 1) { throw 'Style changed source or window.' }
+                if (!$changeStyle.Invoke($window,@([Enum]::Parse($styleType,$style)))) { throw 'Style did not change.' }
+                $selected = $settingsType.GetField('Source',$instance).GetValue($settings)
+                if ($selected.GetType().GetField('Id',$instance).GetValue($selected) -ne $native[$style] -or
+                    $settingsType.GetField('Hours',$instance).GetValue($settings) -ne 1 -or
+                    $settingsType.GetField('Layout',$instance).GetValue($settings).ToString() -ne 'Stacked') {
+                    throw "Unexpected default source, window or layout for $style."
+                }
+                Wait-UiTask ($selectSource.Invoke($window,@($sample)))
                 Check-Layout $window $style 'Stacked' $false
             }
             Wait-UiTask ($selectSource.Invoke($window,@($find.Invoke($sources,@('FRA-demo')))))
@@ -91,7 +97,7 @@ try {
                 $settingsType.GetField('Hours',$instance).GetValue($settings) -ne 1) { throw 'Source changed other settings.' }
             Check-Layout $window 'Itami' 'Stacked' $false
         } finally { $window.Dispose() }
-        'PASS: the four menus exist; four renderers accept the same source and retain the window and layout when switching.'
+        'PASS: desktop style switching selects the native source; window and layout are retained; source override works.'
     } else {
         $saver = $assembly.GetType('PkxDepartures.FraScreenSaver',$true)
         $windowType = $saver.GetNestedType('SaverWindow',$hidden)
@@ -108,6 +114,15 @@ try {
             try {
                 $labels = @($tab.Controls[0].Controls | Where-Object {$_ -is [Windows.Forms.ComboBox]} | ForEach-Object AccessibleName)
                 if (($labels -join '|') -ne 'UI 版式|数据源|时间窗|屏幕布局') {throw 'Missing screen saver fields.'}
+                $combos = @($tab.Controls[0].Controls | Where-Object {$_ -is [Windows.Forms.ComboBox]})
+                if ($serialize.Invoke($null,@($profile)) -ne "$style|HND-international|3|Across") {throw 'Opening settings reset a saved source.'}
+                $combos[0].SelectedIndex = ([Array]::IndexOf($styles,$style) + 1) % $styles.Count
+                $otherStyle = $styles[$combos[0].SelectedIndex]
+                $expectedSource = $native[$otherStyle]
+                if ($serialize.Invoke($null,@($profile)) -ne "$otherStyle|$expectedSource|3|Across") {throw 'Screen saver style did not select its native source.'}
+                $combos[0].SelectedIndex = [Array]::IndexOf($styles,$style)
+                $combos[1].SelectedIndex = [Array]::IndexOf($ids,'HND-international')
+                if ($serialize.Invoke($null,@($profile)) -ne "$style|HND-international|3|Across") {throw 'Screen saver source override failed.'}
             } finally {$tab.Dispose()}
             $form = $ctor.Invoke([object[]]@([IntPtr]::Zero, $true, $profile, $sources))
             try {

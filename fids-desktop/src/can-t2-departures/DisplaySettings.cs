@@ -24,6 +24,18 @@ namespace PkxDepartures
             Layout = layout;
         }
 
+        internal static string DefaultSourceId(DisplayStyle style)
+        {
+            switch (style)
+            {
+                case DisplayStyle.Xiamen: return "XMN";
+                case DisplayStyle.Guangzhou: return "CAN";
+                case DisplayStyle.Frankfurt: return "FRA T1";
+                case DisplayStyle.Itami: return "ITM";
+                default: throw new ArgumentOutOfRangeException("style");
+            }
+        }
+
         internal static bool Supports(DisplayStyle style, DisplayLayout layout)
         {
             if (layout == DisplayLayout.Portrait) return style == DisplayStyle.Xiamen;

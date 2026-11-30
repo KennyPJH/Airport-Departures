@@ -14,6 +14,7 @@ namespace PkxDepartures
     internal sealed class XmnFlight
     {
         public string Number, Via, Destination, ViaCode, DestinationCode, Gate, Status, Terminal;
+        public string IntegratedEnglish = null, IntegratedStatus = null;
         public string[] SharedNumbers = new string[0];
         public bool? International;
         public TimeSpan? Planned, ActualDeparture;

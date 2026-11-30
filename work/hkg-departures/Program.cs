@@ -157,7 +157,7 @@ namespace HkgDepartures
 
         private void RemoveExpiredDepartures()
         {
-            DateTime now = AirportFeed.HongKongTime();
+            DateTime now = SourceTime();
             foreach (var group in new[] { pages })
                 foreach (var page in group)
                     foreach (var row in page)
@@ -182,6 +182,10 @@ namespace HkgDepartures
                 await RefreshAsync();
         }
 
+        private Func<DateTime> integratedClock = null;
+        private Func<CancellationToken, Task<List<Departure>>> integratedRead = null;
+        private DateTime SourceTime() { return integratedClock == null ? AirportFeed.HongKongTime() : integratedClock(); }
+
         private async Task RefreshAsync()
         {
             if (refreshing || stop)
@@ -191,7 +195,7 @@ namespace HkgDepartures
             UpdateFooter();
             try
             {
-                List<Departure> updated = await feed.ReadAsync(closing.Token);
+                List<Departure> updated = integratedRead == null ? await feed.ReadAsync(closing.Token) : await integratedRead(closing.Token);
                 if (stop)
                     return;
 
@@ -228,7 +232,7 @@ namespace HkgDepartures
 
         private void UpdatePages()
         {
-            pages = DepartureBoard.Pages(departures, AirportFeed.HongKongTime(), panelCount);
+            pages = DepartureBoard.Pages(departures, SourceTime(), panelCount, integratedRead != null);
             int step = panelCount;
             pageIndex = Math.Min(pageIndex / step, Math.Max(0, pages.Count - 1) / step) * step;
             if (pages.Count == 0)
@@ -284,7 +288,7 @@ namespace HkgDepartures
 
             connection.Text = status;
             connection.ForeColor = refreshFailed ? Color.FromArgb(255, 200, 133) : footer.ForeColor;
-            clock.Tag = AirportFeed.HongKongTime().ToString("HH:mm", CultureInfo.InvariantCulture) + " HKT";
+            clock.Tag = SourceTime().ToString("HH:mm", CultureInfo.InvariantCulture) + " HKT";
             clock.Text = (string)clock.Tag;
             refreshItem.Enabled = !refreshing;
             previousItem.Enabled = nextItem.Enabled = canTurn;

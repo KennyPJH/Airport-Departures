@@ -95,6 +95,11 @@ namespace ChnDepartures
                 Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
                 if (args.Contains("--live")) return Live();
+                if (args.Contains("--integrated"))
+                {
+                    MainWindow.CheckIntegrated(output);
+                    return 0;
+                }
                 ModuleHashes(args[1]);
                 ChnSaverChecks.Run(output);
                 using (var window = new MainWindow(true))
@@ -182,7 +187,8 @@ namespace ChnDepartures
                     Color[] expected = { Color.FromArgb(212,111,58), Color.FromArgb(255,212,53), Color.FromArgb(0,153,235), Color.FromArgb(0,230,0) };
                     for (int row = 0; row < 4; row++) Check(icon.GetPixel(47 * 4, (9 + row * 14) * 4).ToArgb() == expected[row].ToArgb(), "Four-colour icon row " + row);
                 }
-                File.WriteAllText(Path.Combine(output, "result.txt"), "PASS: exact embedded source modules, five airports/seven renderers/fourteen terminal-category selections; unified footer; no mixed traffic; shortcuts; XMN 1-4 panels; PEK T2 2x2; fullscreen; repeated switching; original menus; update status/time; four-colour icon.\r\n");
+                MainWindow.CheckIntegrated(output);
+                File.WriteAllText(Path.Combine(output, "result.txt"), "PASS: original seven modules and 14 schedules, original saver rotation, all 11 styles in one window, independent source/terminal/time/layout, cross-source rendering and fullscreen.\r\n");
                 return 0;
             }
             catch (Exception error)

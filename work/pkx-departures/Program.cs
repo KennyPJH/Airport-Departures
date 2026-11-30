@@ -210,7 +210,7 @@ namespace PkxDepartures
 
         private void RemoveExpiredDepartures()
         {
-            DateTime now = AirportFeed.BeijingTime();
+            DateTime now = SourceTime();
             foreach (var group in new[] { domesticPages, internationalPages })
                 foreach (var page in group)
                     foreach (var row in page)
@@ -240,6 +240,10 @@ namespace PkxDepartures
                 await RefreshAsync();
         }
 
+        private Func<DateTime> integratedClock = null;
+        private Func<CancellationToken, Task<List<Departure>>> integratedRead = null;
+        private DateTime SourceTime() { return integratedClock == null ? AirportFeed.BeijingTime() : integratedClock(); }
+
         private async Task RefreshAsync()
         {
             if (refreshing || stop)
@@ -249,7 +253,7 @@ namespace PkxDepartures
             UpdateFooter();
             try
             {
-                List<Departure> updated = await feed.ReadAsync(closing.Token);
+                List<Departure> updated = integratedRead == null ? await feed.ReadAsync(closing.Token) : await integratedRead(closing.Token);
                 if (stop)
                     return;
 
@@ -286,15 +290,15 @@ namespace PkxDepartures
 
         private void UpdatePages()
         {
-            DateTime now = AirportFeed.BeijingTime();
+            DateTime now = SourceTime();
 #if PKX_HD
             domesticPages = DepartureBoard.Pages(departures, now, Math.Max(1, DomesticPanels), false,
-                BoardView.HdRowsPerPanel, traffic != Traffic.International ? (int?)BoardView.HdClockRows : null);
+                BoardView.HdRowsPerPanel, traffic != Traffic.International ? (int?)BoardView.HdClockRows : null, integratedRead != null);
             internationalPages = DepartureBoard.Pages(departures, now, Math.Max(1, InternationalPanels), true,
-                BoardView.HdRowsPerPanel, traffic == Traffic.International ? (int?)BoardView.HdClockRows : null);
+                BoardView.HdRowsPerPanel, traffic == Traffic.International ? (int?)BoardView.HdClockRows : null, integratedRead != null);
 #else
-            domesticPages = DepartureBoard.Pages(departures, now, Math.Max(1, DomesticPanels), false);
-            internationalPages = DepartureBoard.Pages(departures, now, Math.Max(1, InternationalPanels), true);
+            domesticPages = DepartureBoard.Pages(departures, now, Math.Max(1, DomesticPanels), false, prefiltered: integratedRead != null);
+            internationalPages = DepartureBoard.Pages(departures, now, Math.Max(1, InternationalPanels), true, prefiltered: integratedRead != null);
 #endif
             domesticPage = Math.Min(domesticPage, PageGroups(domesticPages, DomesticPanels) - 1);
             internationalPage = Math.Min(internationalPage, PageGroups(internationalPages, InternationalPanels) - 1);
@@ -387,7 +391,7 @@ namespace PkxDepartures
 
             connection.Text = status;
             connection.ForeColor = refreshFailed ? Color.FromArgb(255, 200, 133) : footer.ForeColor;
-            clock.Tag = AirportFeed.BeijingTime().ToString("HH:mm", CultureInfo.InvariantCulture) + " UTC+8";
+            clock.Tag = SourceTime().ToString("HH:mm", CultureInfo.InvariantCulture) + " UTC+8";
             clock.Text = (string)clock.Tag;
             refreshItem.Enabled = !refreshing;
             previousItem.Enabled = nextItem.Enabled = canTurn;

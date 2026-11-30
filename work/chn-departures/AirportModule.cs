@@ -231,6 +231,7 @@ namespace ChnDepartures
         {
             if(disposed)return;disposed=true;
             Set(Window,"stop",true);
+            Set(Window,"stopping",true);
             foreach(string name in new[]{"timer","saverAnimation"})
             {var timer=Get(Window,name) as System.Windows.Forms.Timer;if(timer!=null){timer.Stop();timer.Dispose();}}
             var cancellation=Get(Window,"closing") as CancellationTokenSource;
@@ -240,6 +241,7 @@ namespace ChnDepartures
             Task.Run(()=>{try{if(cancellation!=null)cancellation.Cancel();if(feed!=null)feed.Dispose();}
                 catch(ObjectDisposedException){}finally{if(cancellation!=null)cancellation.Dispose();}});
             Window.Dispose();
+            if (!Menu.IsDisposed) Menu.Dispose();
         }
     }
 }

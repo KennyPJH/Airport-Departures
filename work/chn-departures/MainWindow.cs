@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace ChnDepartures
 {
-    internal sealed class MainWindow : Form, IMessageFilter
+    internal sealed partial class MainWindow : Form, IMessageFilter
     {
         internal readonly UnifiedFooter Footer = new UnifiedFooter();
         internal readonly Panel Display = new Panel { Dock = DockStyle.Fill, BackColor = Color.Black };
@@ -26,7 +26,7 @@ namespace ChnDepartures
         private bool switching, closing, wasUpdating, saverMode;
         private DateTime requestStarted;
 
-        internal MainWindow(bool testing = false, string initialSelection = "PEK-T3-D")
+        internal MainWindow(bool testing = false, string initialSelection = "PEK-T3-D", bool integrated = false)
         {
             this.testing = testing;
             AutoScaleMode = AutoScaleMode.Dpi;
@@ -41,11 +41,13 @@ namespace ChnDepartures
             Controls.Add(Display);
             Controls.Add(Footer);
             Footer.Options.DropDown = emptyMenu;
-            PopulateAirports(Footer.Airports.DropDownItems);
+            if (integrated) InitializeIntegrated();
+            else PopulateAirports(Footer.Airports.DropDownItems);
             pulse.Tick += (sender, args) => UpdateFooter();
             Shown += (sender, args) =>
             {
-                if (Module == null) SelectFlight(initialSelection);
+                if (integrated) StartIntegrated();
+                else if (Module == null) SelectFlight(initialSelection);
                 int rightWidth = new ToolStripItem[] { Footer.Airports, Footer.Flights, Footer.Clock, Footer.Options }
                     .Sum(item => item.GetPreferredSize(Size.Empty).Width + item.Margin.Horizontal);
                 MinimumSize = new Size(Math.Max(720, rightWidth + Footer.Padding.Horizontal + Width - ClientSize.Width + 2), 480);
@@ -176,6 +178,7 @@ namespace ChnDepartures
 
         internal void UpdateFooter()
         {
+            if (integratedFeeds != null) { UpdateIntegratedFooter(); return; }
             if (closing || Module == null || Airport == null || Selection == null) return;
             Module.StopTestTimers();
             Module.HideOldFooter();
@@ -230,6 +233,7 @@ namespace ChnDepartures
 
         internal bool RouteKey(Keys keys)
         {
+            if (integratedFeeds != null) return RouteIntegratedKey(keys);
             if (Module == null) return false;
             switch (keys)
             {
@@ -255,6 +259,14 @@ namespace ChnDepartures
 
         public bool PreFilterMessage(ref Message message)
         {
+            if (integratedFeeds != null)
+            {
+                if (closing || (!ContainsFocus && !Footer.Options.DropDown.Visible)) return false;
+                var board = integratedFids == null ? Module == null ? null : Module.Board : integratedFids.IntegratedBoard;
+                if (message.Msg == 0x203 && board != null && Control.FromHandle(message.HWnd) == board)
+                { ToggleFullScreen(); return true; }
+                return (message.Msg == 0x100 || message.Msg == 0x104) && RouteKey((Keys)message.WParam.ToInt32() | ModifierKeys);
+            }
             if (saverMode || closing || Module == null || (!ContainsFocus && !Footer.Options.DropDown.Visible)) return false;
             if (message.Msg == 0x203 && Control.FromHandle(message.HWnd) == Module.Board)
             { ToggleFullScreen(); return true; }
@@ -272,6 +284,7 @@ namespace ChnDepartures
             pulse.Stop();
             Application.RemoveMessageFilter(this);
             Footer.Options.DropDown = emptyMenu;
+            CloseIntegrated();
             if (Module != null) { if(saverMode)Module.DisposeForSaver();else Module.Dispose(); Module = null; }
             base.OnFormClosed(e);
         }

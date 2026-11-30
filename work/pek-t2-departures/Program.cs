@@ -212,7 +212,7 @@ namespace PekT2Departures
 
         private void RemoveExpiredDepartures()
         {
-            DateTime now = AirportFeed.BeijingTime();
+            DateTime now = SourceTime();
             foreach (var group in new[] { domesticPages, internationalPages })
                 foreach (var page in group)
                     foreach (var row in page)
@@ -248,6 +248,10 @@ namespace PekT2Departures
                 await RefreshAsync();
         }
 
+        private Func<DateTime> integratedClock = null;
+        private Func<CancellationToken, Task<List<Departure>>> integratedRead = null;
+        private DateTime SourceTime() { return integratedClock == null ? AirportFeed.BeijingTime() : integratedClock(); }
+
         private async Task RefreshAsync()
         {
             if (refreshing || stop)
@@ -257,7 +261,7 @@ namespace PekT2Departures
             RenderBoard();
             try
             {
-                List<Departure> updated = await Task.Run(() => feed.ReadAsync(closing.Token));
+                List<Departure> updated = integratedRead == null ? await Task.Run(() => feed.ReadAsync(closing.Token)) : await integratedRead(closing.Token);
                 if (stop)
                     return;
 
@@ -295,7 +299,7 @@ namespace PekT2Departures
 
         private void UpdatePages()
         {
-            DateTime now = AirportFeed.BeijingTime();
+            DateTime now = SourceTime();
 #if PEK_HD
             domesticPages = DepartureBoard.Pages(departures, now, Math.Max(1, DomesticPanels), false,
                 BoardView.HdRowsPerPanel, traffic != Traffic.International ? (int?)BoardView.HdClockRows : null);
@@ -418,7 +422,7 @@ namespace PekT2Departures
             connection.Text = status;
             connection.ToolTipText = (refreshFailed ? feed.LastFailure + "\n" : "") + "连接日志：" + feed.DiagnosticPath;
             connection.ForeColor = refreshFailed ? Color.FromArgb(255, 200, 133) : footer.ForeColor;
-            clock.Text = AirportFeed.BeijingTime().ToString("HH:mm", CultureInfo.InvariantCulture) + " UTC+8";
+            clock.Text = SourceTime().ToString("HH:mm", CultureInfo.InvariantCulture) + " UTC+8";
             refreshItem.Enabled = !refreshing;
             previousItem.Enabled = nextItem.Enabled = canTurn;
             pauseItem.Checked = paused;

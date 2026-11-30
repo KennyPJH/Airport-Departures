@@ -13,7 +13,7 @@ namespace PkxDepartures {
         public const int RowsPerPage = 17;
 
         public static List<List<BoardRow>> Pages(IEnumerable<Departure> departures, DateTime now, int panels, bool international,
-            int rowsPerPanel = RowsPerPage, int? lastPanelRows = null)
+            int rowsPerPanel = RowsPerPage, int? lastPanelRows = null, bool prefiltered = false)
         {
             var pages = new List<List<BoardRow>>();
             List<BoardRow> page = null;
@@ -26,7 +26,7 @@ namespace PkxDepartures {
                     continue;
                 bool dateChanged = flight.Scheduled.Date != date;
                 int rows = 1 + (dateChanged ? 1 : 0);
-                if (flight.Scheduled > now.AddHours(6) && pages.Count >= panels &&
+                if (!prefiltered && flight.Scheduled > now.AddHours(6) && pages.Count >= panels &&
                     (pages.Count > panels || page.Count + rows > capacity))
                     break;
                 if (page == null || page.Count + rows > capacity)
