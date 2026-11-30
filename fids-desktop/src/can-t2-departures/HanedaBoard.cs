@@ -226,10 +226,9 @@ namespace PkxDepartures
             // Align the visible glyphs before the panel's zoom is applied.
             using (var glyphs = new GraphicsPath())
             using (var format = StringFormat.GenericTypographic)
-            using (var family = font.FontFamily)
             using (var brush = new SolidBrush(ink))
             {
-                glyphs.AddString(value, family, (int)font.Style, font.Size, PointF.Empty, format);
+                glyphs.AddString(value, font.FontFamily, (int)font.Style, font.Size, PointF.Empty, format);
                 if (glyphs.PointCount == 0) return;
                 var box = glyphs.GetBounds();
                 float sx = Math.Min(1f, (bounds.Width - 2) / box.Width);
