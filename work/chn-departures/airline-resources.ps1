@@ -39,6 +39,8 @@ foreach ($group in @(@('Symbol', $symbols), @('Wordmark', $artwork))) {
         $seen['OD'] = $true
     }
     foreach ($folder in $group[1]) {
+        # Git omits empty optional artwork directories on a clean checkout.
+        if (!(Test-Path -LiteralPath $folder -PathType Container)) { continue }
         foreach ($image in (Get-ChildItem -LiteralPath $folder -File -Filter '*.png')) {
             $code = $image.BaseName.ToUpperInvariant()
             if ($code -notmatch '^[A-Z0-9]{2}$' -or $seen.ContainsKey($code)) { continue }
