@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -18,7 +18,7 @@ namespace ChnDepartures
             Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
             string[] option=(args.Length==0?"s":args[0]).TrimStart('/','-').Split(':');
             string value=option.Length>1?option[1]:args.Length>1?args[1]:"0";
-            if(option[0].Equals("c",StringComparison.OrdinalIgnoreCase)){MessageBox.Show("按指定顺序循环14项机场/航班类别。每项完成全部分页和语言后切换，厦门横屏，各显示器同步。\n\n请在Windows屏幕保护程序设置中调整等待时间。","CHN Departures");return;}
+            if(option[0].Equals("c",StringComparison.OrdinalIgnoreCase)){MessageBox.Show("按指定顺序循环14项机场/航班类别。每项完成全部分页和语言后切换，厦门横屏，各显示器同步。\n\n请在Windows屏幕保护程序设置中调整等待时间。","Airport-Departures");return;}
             long number;IntPtr parent=IntPtr.Zero;
             if(option[0].Equals("p",StringComparison.OrdinalIgnoreCase)){if(!long.TryParse(value,out number)||!IsWindow(new IntPtr(number)))return;parent=new IntPtr(number);}
             else if(!option[0].Equals("s",StringComparison.OrdinalIgnoreCase))return;

@@ -177,7 +177,7 @@ namespace ChnDepartures
                     Layout(window, "Returned to XMN");
                     window.Close(); Pump(100);
                 }
-                using (var icon = new Bitmap(Path.Combine(Path.GetDirectoryName(args[1]), "CHN-Departures-icon.png")))
+                using (var icon = new Bitmap(Path.Combine(Path.GetDirectoryName(args[1]), "Airport-Departures-icon.png")))
                 {
                     Color[] expected = { Color.FromArgb(212,111,58), Color.FromArgb(255,212,53), Color.FromArgb(0,153,235), Color.FromArgb(0,230,0) };
                     for (int row = 0; row < 4; row++) Check(icon.GetPixel(47 * 4, (9 + row * 14) * 4).ToArgb() == expected[row].ToArgb(), "Four-colour icon row " + row);

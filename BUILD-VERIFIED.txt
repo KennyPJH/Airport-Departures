@@ -1,3 +1,5 @@
-﻿1.0.5 source-only build and screen saver checks: PASS
-PASS: exact embedded source modules, five airports/seven renderers/fourteen terminal-category selections; unified footer; no mixed traffic; shortcuts; XMN 1-4 panels; PEK T2 2x2; fullscreen; repeated switching; original menus; update status/time; four-colour icon.
-PASS: 14-item exact order; complete 2/3-language page rounds; preview-host 14 switches and wrap; XMN landscape; 4 screen aspect ratios; upward airport transition.
+1.0.6 validation: PASS
+UL official symbol and oneworld images render without placeholders.
+Current CAN T3 module is embedded in both integrated EXE and SCR.
+Renamed application passes seven-module/fourteen-category UI checks, footer checks, and fourteen-item screensaver round and transition checks.
+The extracted GitHub source package is compiled and checked separately before release.

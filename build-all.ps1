@@ -1,4 +1,4 @@
-param([switch]$Check)
+﻿param([switch]$Check)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 if (!(Test-Path (Join-Path $root 'work\chn-departures'))) { throw 'Run this script from the extracted source package root.' }
@@ -17,16 +17,17 @@ Build-Module 'can-t3-departures' @('-Hd')
 Build-Module 'xmn-departures'
 Build-Module 'chn-departures'
 Build-Module 'chn-departures' @('-ScreenSaver')
-$output = Join-Path $root 'outputs\chn-departures'
-$fixed = Join-Path $output 'CHN-Departures.exe'
-$version = (Get-Item -LiteralPath $fixed).VersionInfo.FileVersion
-$versioned = Join-Path $output ('CHN-Departures-' + $version + '.exe')
+$output = Join-Path $root 'outputs\airport-departures'
+$fixed = Join-Path $output 'Airport-Departures.exe'
+$fileVersion = [version](Get-Item -LiteralPath $fixed).VersionInfo.FileVersion
+$version = "{0}.{1}.{2}" -f $fileVersion.Major,$fileVersion.Minor,$fileVersion.Build
+$versioned = Join-Path $output ('Airport-Departures-' + $version + '.exe')
 Copy-Item -LiteralPath $fixed -Destination $versioned -Force
 if ((Get-FileHash -LiteralPath $fixed).Hash -ne (Get-FileHash -LiteralPath $versioned).Hash) { throw 'Release file hash mismatch' }
-$scr = Join-Path $output 'CHN-Departures.scr'
-Copy-Item -LiteralPath $scr -Destination (Join-Path $output ('CHN-Departures-' + $version + '.scr')) -Force
+$scr = Join-Path $output 'Airport-Departures.scr'
+Copy-Item -LiteralPath $scr -Destination (Join-Path $output ('Airport-Departures-' + $version + '.scr')) -Force
 if ($Check) {
-    $test = Join-Path $output 'CHN-Checks.exe'
+    $test = Join-Path $output 'Airport-Checks.exe'
     Build-Module 'chn-departures' @('-Check','-OutputPath',$test)
     $results = Join-Path $output 'validation'
     $manifest = Join-Path $output 'modules.tsv'
