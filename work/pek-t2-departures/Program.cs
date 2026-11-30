@@ -248,6 +248,7 @@ namespace PekT2Departures
                 await RefreshAsync();
         }
 
+        private bool integratedAllFlights = false;
         private Func<DateTime> integratedClock = null;
         private Func<CancellationToken, Task<List<Departure>>> integratedRead = null;
         private DateTime SourceTime() { return integratedClock == null ? AirportFeed.BeijingTime() : integratedClock(); }
@@ -301,18 +302,23 @@ namespace PekT2Departures
         {
             DateTime now = SourceTime();
 #if PEK_HD
-            domesticPages = DepartureBoard.Pages(departures, now, Math.Max(1, DomesticPanels), false,
+            domesticPages = DepartureBoard.Pages(departures, now, Math.Max(1, DomesticPanels),
+                integratedAllFlights ? (bool?)null : false,
                 BoardView.HdRowsPerPanel, traffic != Traffic.International ? (int?)BoardView.HdClockRows : null);
             internationalPages = DepartureBoard.Pages(departures, now, Math.Max(1, InternationalPanels), true,
                 BoardView.HdRowsPerPanel, traffic == Traffic.International ? (int?)BoardView.HdClockRows : null);
 #else
-            domesticPages = DepartureBoard.Pages(departures, now, Math.Max(1, DomesticPanels), false);
+            domesticPages = DepartureBoard.Pages(departures, now, Math.Max(1, DomesticPanels),
+                integratedAllFlights ? (bool?)null : false);
             internationalPages = DepartureBoard.Pages(departures, now, Math.Max(1, InternationalPanels), true);
 #endif
-            int domesticLimit = traffic == Traffic.Both ? 6 : 8;
-            int internationalLimit = traffic == Traffic.Both ? 2 : 4;
-            domesticPages = FixedPageWindow(domesticPages, domesticLimit);
-            internationalPages = FixedPageWindow(internationalPages, internationalLimit);
+            if (!integratedAllFlights)
+            {
+                int domesticLimit = traffic == Traffic.Both ? 6 : 8;
+                int internationalLimit = traffic == Traffic.Both ? 2 : 4;
+                domesticPages = FixedPageWindow(domesticPages, domesticLimit);
+                internationalPages = FixedPageWindow(internationalPages, internationalLimit);
+            }
             domesticPage = Math.Min(domesticPage, PageGroups(domesticPages, DomesticPanels) - 1);
             internationalPage = Math.Min(internationalPage, PageGroups(internationalPages, InternationalPanels) - 1);
             if (traffic == Traffic.Both) internationalPage = domesticPage;

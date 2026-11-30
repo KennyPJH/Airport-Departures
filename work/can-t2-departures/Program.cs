@@ -247,6 +247,7 @@ namespace PkxDepartures
                 await RefreshAsync();
         }
 
+        private bool integratedAllFlights = false;
         private Func<DateTime> integratedClock = null;
         private Func<CancellationToken, Task<List<Departure>>> integratedRead = null;
         private DateTime SourceTime() { return integratedClock == null ? AirportFeed.BeijingTime() : integratedClock(); }
@@ -299,12 +300,14 @@ namespace PkxDepartures
         {
             DateTime now = SourceTime();
 #if PKX_HD
-            domesticPages = DepartureBoard.Pages(departures, now, Math.Max(1, DomesticPanels), false,
+            domesticPages = DepartureBoard.Pages(departures, now, Math.Max(1, DomesticPanels),
+                integratedAllFlights ? (bool?)null : false,
                 BoardView.HdRowsPerPanel, null, integratedRead != null);
             internationalPages = DepartureBoard.Pages(departures, now, Math.Max(1, InternationalPanels), true,
                 BoardView.HdRowsPerPanel, null, integratedRead != null);
 #else
-            domesticPages = DepartureBoard.Pages(departures, now, Math.Max(1, DomesticPanels), false, prefiltered: integratedRead != null);
+            domesticPages = DepartureBoard.Pages(departures, now, Math.Max(1, DomesticPanels),
+                integratedAllFlights ? (bool?)null : false, prefiltered: integratedRead != null);
             internationalPages = DepartureBoard.Pages(departures, now, Math.Max(1, InternationalPanels), true, prefiltered: integratedRead != null);
 #endif
             domesticPage = Math.Min(domesticPage, PageGroups(domesticPages, DomesticPanels) - 1);

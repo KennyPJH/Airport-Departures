@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -34,6 +35,7 @@ namespace ChnDepartures
         private static async Task CheckIntegratedWindow(MainWindow window, string output)
         {
             CheckFullDayWindow();
+            await CheckAllTerminals(window.integratedFeeds);
             await WaitFor(() => !window.switching && window.Module != null, "initial integrated window");
             Require(window.Footer.Airports.Text == "机场 / 数据源" && window.Footer.Flights.Text == "航站楼", "separate selectors");
             var airports = ((ToolStripMenuItem)window.integratedMenu.Items[1]).DropDownItems;
@@ -82,6 +84,10 @@ namespace ChnDepartures
                     window.windowHours == 24 && window.screenLayout == DisplayLayout.Single && !category.HasValue,
                     style.Key + " selects its default airport and terminal while retaining the display choices");
                 CheckMenu(window);
+                foreach (var items in new[] { window.Footer.Flights.DropDownItems,
+                    ((ToolStripMenuItem)window.integratedMenu.Items[2]).DropDownItems,
+                    window.Footer.Categories.DropDownItems, ((ToolStripMenuItem)window.integratedMenu.Items[3]).DropDownItems })
+                    Require(items.Cast<ToolStripItem>().Any(item => item.Text == "全部"), "Both desktop menus offer the full scope");
                 if (style.Key == "FIDS-2")
                 {
                     Require(window.Footer.Styles.DropDownItems.Cast<ToolStripItem>().Any(item => item.Text == "法兰克福·FRA T1"),
@@ -104,7 +110,17 @@ namespace ChnDepartures
                     CheckFidsPageMenu(window);
                 }
                 else
+                {
                     await WaitFor(() => NativeRowCount(window) > 0, style.Key + " renders XMN sample data");
+                    if (style.Key != "HKG")
+                    {
+                        var pages = (IEnumerable)AirportModule.Get(window.Module.Window, "domesticPages");
+                        var flights = pages.Cast<IEnumerable>().SelectMany(page => page.Cast<object>())
+                            .Select(row => AirportModule.Get(row, "Flight")).Where(row => row != null);
+                        Require(flights.Select(row => (bool)AirportModule.Get(row, "International")).Distinct().Count() == 2,
+                            style.Key + " renders both categories in its selected layout");
+                    }
+                }
                 window.UpdateIntegratedFooter();
                 Require(window.Footer.Identity.Text == "厦门 · 高崎机场 · T3" &&
                     window.Footer.UpdateStatus.Text.StartsWith("更新 ", StringComparison.Ordinal) &&
@@ -153,6 +169,29 @@ namespace ChnDepartures
             window.ToggleFullScreen();
             Require(window.FullScreen && !window.Footer.Visible, "integrated fullscreen");
             window.ToggleFullScreen();
+        }
+
+        private static async Task CheckAllTerminals(IntegratedFeeds feeds)
+        {
+            var now = new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.FromHours(8));
+            Func<string, bool, FlapDeparture> flight = (number, international) =>
+            {
+                var row = ItamiSources.Make(number, "CA", now, "北京", "Beijing", null, "", "", "");
+                row.Terminal = international ? "T3" : "T2";
+                row.International = international;
+                return row;
+            };
+            var terminal2 = flight("CA111", false);
+            var terminal3 = flight("CA222", true);
+            var airport = IntegratedFeeds.WithAllTerminals("PEK", "Test",
+                new KeyValuePair<string, FlapSource>("T2", new FlapSource("T2", "PEK", "China Standard Time",
+                    (hours, token) => Task.FromResult(new List<FlapDeparture> { terminal2 }))),
+                new KeyValuePair<string, FlapSource>("T3", new FlapSource("T3", "PEK", "China Standard Time",
+                    (hours, token) => Task.FromResult(new List<FlapDeparture> { terminal3, terminal2 }))));
+            var all = await feeds.Select(airport, "全部", null).Read(4, CancellationToken.None);
+            var internationalOnly = await feeds.Select(airport, "全部", true).Read(4, CancellationToken.None);
+            Require(all.Select(row => row.Terminal).OrderBy(id => id).SequenceEqual(new[] { "T2", "T3" }) &&
+                internationalOnly.SequenceEqual(new[] { terminal3 }), "All terminals are merged, deduplicated, and independently filtered by category");
         }
 
         private static void CheckFullDayWindow()

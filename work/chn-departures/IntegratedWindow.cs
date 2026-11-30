@@ -29,6 +29,7 @@ namespace ChnDepartures
         private static readonly DisplayLayout[] PortraitLayouts = { DisplayLayout.Portrait, PortraitTwo, PortraitThree, PortraitFour };
         internal static readonly DisplayLayout[] LayoutChoices =
             Enum.GetValues(typeof(DisplayLayout)).Cast<DisplayLayout>().Concat(PortraitLayouts.Skip(1)).ToArray();
+        internal static readonly string[] CategoryLabels = { "全部", "国内", "国际 / 港澳台" };
 
         private IntegratedFeeds integratedFeeds;
         private PkxDepartures.DepartureWindow integratedFids;
@@ -120,7 +121,8 @@ namespace ChnDepartures
                     Module = new AirportModule(styleId, false);
                     bool displayInternational = dataAirport.HasCategories && international == true;
                     Module.Select(new FlightSelection("", styleId, "", "", displayInternational));
-                    LegacyFlightAdapter.Bind(Module, dataSource, windowHours, displayInternational);
+                    LegacyFlightAdapter.Bind(Module, dataSource, windowHours,
+                        dataAirport.HasCategories ? international : (bool?)false);
                     Display.Controls.Add(Module.Window);
                     ApplyIntegratedLayout();
                     Module.SetExpanded(FullScreen);
@@ -140,12 +142,12 @@ namespace ChnDepartures
 
         private bool IsFidsStyle { get { return styleId.StartsWith("FIDS-", StringComparison.Ordinal); } }
         private DisplayStyle FidsStyle { get { return (DisplayStyle)(styleId[5] - '0'); } }
-        private bool IsXiamenStyle { get { return styleId == "FIDS-0"; } }
-
-        private bool SupportsIntegratedLayout(DisplayLayout layout)
+        internal static bool SupportsIntegratedLayout(string style, DisplayLayout layout)
         {
-            if (IsFidsStyle) return layout > DisplayLayout.FourAcross ? IsXiamenStyle : DisplaySettings.Supports(FidsStyle, layout);
-            if (styleId == "PEK_T2") return layout == DisplayLayout.Automatic;
+            if (style.StartsWith("FIDS-", StringComparison.Ordinal))
+                return layout > DisplayLayout.FourAcross ? style == "FIDS-0" :
+                    DisplaySettings.Supports((DisplayStyle)(style[5] - '0'), layout);
+            if (style == "PEK_T2") return layout == DisplayLayout.Automatic;
             return layout <= DisplayLayout.FourAcross && layout != DisplayLayout.Portrait && layout != DisplayLayout.Stacked;
         }
 
@@ -155,11 +157,11 @@ namespace ChnDepartures
             return DisplaySettings.LayoutLabels[(int)layout];
         }
 
-        private string LayoutLabel(DisplayLayout layout) { return styleId == "PEK_T2" ? "自动（2×2）" : LayoutName(layout); }
+        internal static string LayoutLabel(string style, DisplayLayout layout) { return style == "PEK_T2" ? "自动（2×2）" : LayoutName(layout); }
 
         private void ApplyIntegratedLayout()
         {
-            var layout = SupportsIntegratedLayout(screenLayout) ? screenLayout : DisplayLayout.Automatic;
+            var layout = SupportsIntegratedLayout(styleId, screenLayout) ? screenLayout : DisplayLayout.Automatic;
             if (integratedFids != null)
             {
                 int portraitPanels = Array.IndexOf(PortraitLayouts, layout) + 1;
@@ -206,12 +208,14 @@ namespace ChnDepartures
             });
             AddIntegratedSelector(Footer.Airports, AddDataAirports);
             AddIntegratedSelector(Footer.Flights, AddDataTerminals);
-            Footer.Categories.Enabled = dataAirport.HasCategories;
             AddIntegratedSelector(Footer.Categories, items =>
             {
-                items.Add(Option("全部", !international.HasValue, () => SelectIntegratedCategory(null)));
-                items.Add(Option("国内", international == false, () => SelectIntegratedCategory(false)));
-                items.Add(Option("国际 / 港澳台", international == true, () => SelectIntegratedCategory(true)));
+                items.Add(Option(CategoryLabels[0], !dataAirport.HasCategories || !international.HasValue, () => SelectIntegratedCategory(null)));
+                if (dataAirport.HasCategories)
+                {
+                    items.Add(Option(CategoryLabels[1], international == false, () => SelectIntegratedCategory(false)));
+                    items.Add(Option(CategoryLabels[2], international == true, () => SelectIntegratedCategory(true)));
+                }
             });
             AddIntegratedSelector(Footer.TimeWindow, items =>
             {
@@ -260,13 +264,11 @@ namespace ChnDepartures
 
         private void AddIntegratedLayouts(ToolStripItemCollection items)
         {
-            var choices = Enum.GetValues(typeof(DisplayLayout)).Cast<DisplayLayout>();
-            if (IsXiamenStyle) choices = choices.Concat(PortraitLayouts.Skip(1));
-            foreach (DisplayLayout layout in choices)
+            bool savedLayoutSupported = SupportsIntegratedLayout(styleId, screenLayout);
+            foreach (DisplayLayout layout in LayoutChoices.Where(choice => SupportsIntegratedLayout(styleId, choice)))
             {
-                if (!SupportsIntegratedLayout(layout)) continue;
-                items.Add(Option(LayoutLabel(layout), screenLayout == layout ||
-                    (layout == DisplayLayout.Automatic && !SupportsIntegratedLayout(screenLayout)), () => SelectIntegratedLayout(layout)));
+                items.Add(Option(LayoutLabel(styleId, layout), layout == (savedLayoutSupported ? screenLayout : DisplayLayout.Automatic),
+                    () => SelectIntegratedLayout(layout)));
             }
         }
 
@@ -312,13 +314,13 @@ namespace ChnDepartures
 
         private Task SelectIntegratedLayout(DisplayLayout layout)
         {
-            if (switching || closing || !SupportsIntegratedLayout(layout) || screenLayout == layout) return Task.FromResult(0);
+            if (switching || closing || !SupportsIntegratedLayout(styleId, layout) || screenLayout == layout) return Task.FromResult(0);
             screenLayout = layout;
             ApplyIntegratedLayout();
             var rightClickLayouts = (ToolStripMenuItem)integratedMenu.Items[5];
             foreach (var item in rightClickLayouts.DropDownItems.Cast<ToolStripMenuItem>()
                 .Concat(Footer.Layouts.DropDownItems.Cast<ToolStripMenuItem>()))
-                item.Checked = item.Text == LayoutLabel(layout);
+                item.Checked = item.Text == LayoutLabel(styleId, layout);
             return Task.FromResult(0);
         }
 
@@ -400,7 +402,7 @@ namespace ChnDepartures
             dataTerminal = profile.Terminal;
             windowHours = profile.Hours;
             screenLayout = profile.Layout;
-            international = null;
+            international = dataAirport.HasCategories ? profile.International : null;
         }
 
         private void RemoveIntegratedRenderer()
