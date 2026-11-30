@@ -129,8 +129,6 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 -Check
 
 ## 许可证与第三方资源
 
-**目前暂未为整合版指定统一许可证。** 后续发布将考虑 GPL，具体版本和范围尚未确定；当前不宣称整个仓库已采用 GPL 或 MIT。
-
 已有上游许可保留在 [`licenses/`](licenses/)。字体、航空公司/联盟标志、机场图片及数据源保留各自权利，不因代码公开而自动改为同一许可证。公开分发前应结合持有的授权核对相关资源，详见 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)。
 
 ## 致谢
