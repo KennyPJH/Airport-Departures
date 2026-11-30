@@ -116,10 +116,12 @@ namespace PkxDepartures
             g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var title = new Font("Segoe UI", 39, GraphicsUnit.Pixel))
-            using (var label = new Font("Segoe UI", 14, GraphicsUnit.Pixel))
-            using (var body = new Font("Segoe UI", 26, GraphicsUnit.Pixel))
-            using (var bilingual = new Font("Segoe UI", 24, GraphicsUnit.Pixel))
+            using (var title = new Font("Segoe UI Semibold", 39, GraphicsUnit.Pixel))
+            using (var label = new Font("Segoe UI Semibold", 14, GraphicsUnit.Pixel))
+            using (var body = new Font("Segoe UI Semibold", 26, GraphicsUnit.Pixel))
+            using (var destination = new Font("Segoe UI Semibold", 24, GraphicsUnit.Pixel))
+            using (var remarks = new Font("Segoe UI", 24, GraphicsUnit.Pixel))
+            using (var remarksLabel = new Font("Segoe UI", 14, GraphicsUnit.Pixel))
             using (var titleBar = new LinearGradientBrush(new Rectangle(0, 0, HndWidth, 107),
                 Color.FromArgb(31, 35, 44), Color.FromArgb(18, 23, 31), 90f))
             {
@@ -132,8 +134,9 @@ namespace PkxDepartures
                 for (int i = 0; i < HndColumns.Length; i++)
                 {
                     int x = HndColumns[i], width = (i + 1 < HndColumns.Length ? HndColumns[i + 1] : HndWidth) - x;
-                    HndText(g, top[i], label, x, 69, width, 17, HndInk);
-                    HndText(g, lower[i], label, x, 85, width, 15, HndInk);
+                    var heading = i == HndColumns.Length - 1 ? remarksLabel : label;
+                    HndText(g, top[i], heading, x, 69, width, 17, HndInk);
+                    HndText(g, lower[i], heading, x, 85, width, 15, HndInk);
                 }
                 FillHnd(g, HndGreen, 0, 103, HndWidth, 6);
                 int first = (page * PanelCount + panel) * HanedaRows;
@@ -147,7 +150,7 @@ namespace PkxDepartures
                     using (var band = new LinearGradientBrush(area, even ? Color.FromArgb(48, 54, 66) : Color.FromArgb(68, 76, 92),
                         even ? Color.FromArgb(34, 39, 49) : Color.FromArgb(48, 56, 69), 90f))
                         g.FillRectangle(band, area);
-                    if (line != null) DrawHanedaFlight(g, line, y, body, bilingual);
+                    if (line != null) DrawHanedaFlight(g, line, y, body, destination, remarks);
                 }
                 string notice = error;
                 if (string.IsNullOrEmpty(notice) && flights.Count == 0)
@@ -178,7 +181,7 @@ namespace PkxDepartures
             }
         }
 
-        private void DrawHanedaFlight(Graphics g, HanedaLine line, int y, Font font, Font bilingual)
+        private void DrawHanedaFlight(Graphics g, HanedaLine line, int y, Font font, Font destinationFont, Font remarksFont)
         {
             var f = line.Flight;
             HndFlightNumber(g, line.Numbers[line.Offset], line.Offset == 0 ? f.Airline : null, 510, y, font);
@@ -197,7 +200,7 @@ namespace PkxDepartures
             string local = hanedaJapanese ? f.Destination : f.DestinationZh;
             if (!hanedaJapanese && string.IsNullOrEmpty(local) && !JapaneseRows) local = f.Destination;
             string place = hanedaJapanese ? PairHnd(local, f.DestinationKo) : PairHnd((f.English ?? "").ToUpperInvariant(), local);
-            HndText(g, place, bilingual, 176, y, 329, 34, HndInk);
+            HndText(g, place, destinationFont, 176, y, 329, 34, HndInk);
             if (!string.IsNullOrWhiteSpace(f.Terminal))
             {
                 string term = f.Terminal.Trim().ToUpperInvariant();
@@ -215,7 +218,7 @@ namespace PkxDepartures
             if (attention) FillHnd(g, HndYellow, 998, y + 6, 5, 23);
             string remarks = status == null ? (hanedaJapanese ? f.Remarks : f.RemarksEnglish) :
                 (hanedaJapanese ? status.Asian : status.English);
-            HndText(g, remarks, bilingual, 1009, y, 268, 34, attention ? HndYellow : HndInk);
+            HndText(g, remarks, remarksFont, 1009, y, 268, 34, attention ? HndYellow : HndInk);
         }
 
         private static string PairHnd(string a, string b)
