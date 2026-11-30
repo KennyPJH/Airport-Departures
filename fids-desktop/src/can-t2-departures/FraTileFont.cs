@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
+using System.IO.Packaging;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Media = System.Windows.Media;
@@ -20,9 +21,8 @@ namespace PkxDepartures
         internal FraTileFont(string alphabet)
         {
             string configured = Environment.GetEnvironmentVariable(EnvironmentName);
-            string path = string.IsNullOrWhiteSpace(configured) ?
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, FileName) : configured;
-            univers = ReadFile(path, alphabet);
+            univers = ReadFile(configured, alphabet) ?? ReadEmbedded(alphabet) ??
+                ReadFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, FileName), alphabet);
             if (univers == null)
             {
                 foreach (string name in new[] { "Univers LT Std 57 Cn", "Univers LT Std 57 Condensed", "Univers Std 57 Condensed", "Univers LT Std" })
@@ -92,9 +92,29 @@ namespace PkxDepartures
         private static Media.GlyphTypeface ReadFile(string path, string alphabet)
         {
             if (!File.Exists(path)) return null;
+            return ReadFace(new Uri(Path.GetFullPath(path)), alphabet);
+        }
+
+        private static Media.GlyphTypeface ReadEmbedded(string alphabet)
+        {
+            string assembly = typeof(FraTileFont).Assembly.GetName().Name;
+            var resource = new Uri("/" + Uri.EscapeDataString(assembly) + ";component/fonts/" +
+                FileName.ToLowerInvariant(), UriKind.Relative);
+            var uri = PackUriHelper.Create(new Uri("application:///"), resource);
+            // Accessing the resource initializes WPF's pack provider in this WinForms application.
             try
             {
-                var face = new Media.GlyphTypeface(new Uri(Path.GetFullPath(path)));
+                using (var stream = System.Windows.Application.GetResourceStream(uri).Stream)
+                    return ReadFace(uri, alphabet);
+            }
+            catch (IOException) { return null; }
+        }
+
+        private static Media.GlyphTypeface ReadFace(Uri uri, string alphabet)
+        {
+            try
+            {
+                var face = new Media.GlyphTypeface(uri);
                 return IsTargetFace(face, alphabet) ? face : null;
             }
             catch (Exception error)

@@ -78,15 +78,11 @@ if($Check){
     $arguments += "/resource:$root\docs\alliance-airline-coverage.tsv,Chn.LogoCatalog.Alliances"
 }
 $response = Join-Path $output ([guid]::NewGuid().ToString('N')+'.rsp')
+$fontResource = [IO.Path]::ChangeExtension($response, 'resources')
 try {
+    $arguments += & (Join-Path $fids 'src\can-t2-departures\write-univers-resource.ps1') -ResourceFile $fontResource -Executable $exe
     [IO.File]::WriteAllLines($response,[string[]]@($arguments | ForEach-Object {'"'+$_+'"'}),[Text.UTF8Encoding]::new($true))
     & $compiler "@$response"
     if($LASTEXITCODE -ne 0){throw "Build failed: $LASTEXITCODE"}
-} finally { Remove-Item -LiteralPath $response -Force }
-$fontName = 'UniversLTStd-Cn.otf'
-$localFont = Join-Path $fids "local-fonts\$fontName"
-$outputFont = Join-Path (Split-Path -Parent $exe) $fontName
-if ((Test-Path -LiteralPath $localFont -PathType Leaf) -and $localFont -ne $outputFont) {
-    Copy-Item -LiteralPath $localFont -Destination $outputFont -Force
-}
+} finally { Remove-Item -LiteralPath $response,$fontResource -Force -ErrorAction SilentlyContinue }
 Get-Item -LiteralPath $exe

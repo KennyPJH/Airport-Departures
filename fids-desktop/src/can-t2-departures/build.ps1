@@ -82,17 +82,13 @@ $target = if ($QualityCheck) { '/target:exe' } else { '/target:winexe' }
 $arguments = @('/nologo', $target, '/optimize+', '/platform:anycpu', '/warnaserror+', '/codepage:65001',
     "/out:$executable", "/main:$entryPoint", "/win32manifest:$manifest", "/win32icon:$iconFile") + $inputs.References
 $responsePath = Join-Path $destination ([guid]::NewGuid().ToString('N') + '.rsp')
+$fontResource = [IO.Path]::ChangeExtension($responsePath, 'resources')
 try {
+    $resources += & (Join-Path $source 'write-univers-resource.ps1') -ResourceFile $fontResource -Executable $executable
     $lines = ($arguments + $defines + $resources + $sources) | ForEach-Object { '"' + $_ + '"' }
     [System.IO.File]::WriteAllLines($responsePath, [string[]]$lines, [System.Text.UTF8Encoding]::new($true))
     & $compiler "@$responsePath"
     if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE." }
 }
-finally { Remove-Item -LiteralPath $responsePath -Force }
-$fontName = 'UniversLTStd-Cn.otf'
-$projectFont = Join-Path $root "local-fonts\$fontName"
-$outputFont = Join-Path (Split-Path -Parent $executable) $fontName
-if ((Test-Path -LiteralPath $projectFont -PathType Leaf) -and $projectFont -ne $outputFont) {
-    Copy-Item -LiteralPath $projectFont -Destination $outputFont -Force
-}
+finally { Remove-Item -LiteralPath $responsePath,$fontResource -Force -ErrorAction SilentlyContinue }
 Get-Item -LiteralPath $executable

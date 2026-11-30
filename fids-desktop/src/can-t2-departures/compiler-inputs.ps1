@@ -28,5 +28,6 @@ $resources += @(Get-ChildItem -LiteralPath "$source\itami-assets\plates" -Filter
 })
 
 $references = @("/reference:$Framework\System.Net.Http.dll", "/reference:$Framework\System.Web.Extensions.dll",
-    "/reference:$Framework\WPF\PresentationCore.dll", "/reference:$Framework\WPF\WindowsBase.dll")
+    "/reference:$Framework\WPF\PresentationCore.dll", "/reference:$Framework\WPF\WindowsBase.dll",
+    "/reference:$Framework\WPF\PresentationFramework.dll", "/reference:$Framework\System.Xaml.dll")
 [pscustomobject]@{ Sources = $sources; Resources = $resources; References = $references }
