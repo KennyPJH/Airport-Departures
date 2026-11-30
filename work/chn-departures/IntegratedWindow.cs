@@ -10,7 +10,7 @@ namespace ChnDepartures
 {
     internal sealed partial class MainWindow
     {
-        private static readonly KeyValuePair<string, string>[] Styles =
+        internal static readonly KeyValuePair<string, string>[] Styles =
         {
             Style("PEK_T3", "北京首都 T3"),
             Style("PEK_T2", "北京首都 T2"),
@@ -28,6 +28,8 @@ namespace ChnDepartures
         private const DisplayLayout PortraitThree = (DisplayLayout)8;
         private const DisplayLayout PortraitFour = (DisplayLayout)9;
         private static readonly DisplayLayout[] PortraitLayouts = { DisplayLayout.Portrait, PortraitTwo, PortraitThree, PortraitFour };
+        internal static readonly DisplayLayout[] LayoutChoices =
+            Enum.GetValues(typeof(DisplayLayout)).Cast<DisplayLayout>().Concat(PortraitLayouts.Skip(1)).ToArray();
 
         private IntegratedFeeds integratedFeeds;
         private PkxDepartures.DepartureWindow integratedFids;
@@ -76,7 +78,7 @@ namespace ChnDepartures
                 if (IsFidsStyle)
                 {
                     integratedFids = new PkxDepartures.DepartureWindow(integratedFeeds.Fids);
-                    integratedFids.MountIntegrated(integratedMenu);
+                    integratedFids.MountIntegrated(saverMode ? null : integratedMenu, saverMode);
                     await integratedFids.ConfigureIntegrated(FidsStyle, dataSource, windowHours, screenLayout);
                     if (closing) return;
                     Display.Controls.Add(integratedFids);
@@ -92,13 +94,16 @@ namespace ChnDepartures
                     Display.Controls.Add(Module.Window);
                     ApplyIntegratedLayout();
                     Module.SetExpanded(FullScreen);
-                    Module.Window.ContextMenuStrip = integratedMenu;
-                    Module.Board.ContextMenuStrip = integratedMenu;
+                    Module.Window.ContextMenuStrip = saverMode ? null : integratedMenu;
+                    Module.Board.ContextMenuStrip = saverMode ? null : integratedMenu;
                     Module.Window.Show();
                     Module.ReconcileBounds();
                 }
-                BuildIntegratedMenus();
-                UpdateIntegratedFooter();
+                if (!saverMode)
+                {
+                    BuildIntegratedMenus();
+                    UpdateIntegratedFooter();
+                }
             }
             finally { switching = false; }
         }
@@ -114,12 +119,13 @@ namespace ChnDepartures
             return layout <= DisplayLayout.FourAcross && layout != DisplayLayout.Portrait && layout != DisplayLayout.Stacked;
         }
 
-        private string LayoutLabel(DisplayLayout layout)
+        internal static string LayoutName(DisplayLayout layout)
         {
-            if (styleId == "PEK_T2") return "自动（2×2）";
             if (layout > DisplayLayout.FourAcross) return ((int)layout - 5) + " 屏竖向并排";
             return DisplaySettings.LayoutLabels[(int)layout];
         }
+
+        private string LayoutLabel(DisplayLayout layout) { return styleId == "PEK_T2" ? "自动（2×2）" : LayoutName(layout); }
 
         private void ApplyIntegratedLayout()
         {
@@ -127,6 +133,8 @@ namespace ChnDepartures
             if (integratedFids != null) { integratedFids.ChangeIntegratedLayout(layout); return; }
             if (Module == null) return;
             int portraitPanels = Array.IndexOf(PortraitLayouts, layout) + 1;
+            if (saverMode && layout == DisplayLayout.Automatic && styleId == "XMN" && Display.Width < Display.Height)
+                portraitPanels = 1;
             int panels = portraitPanels > 0 ? portraitPanels : layout == DisplayLayout.Single ? 1 : layout == DisplayLayout.Across ? 2 :
                 layout == DisplayLayout.FourAcross || styleId == "PEK_T2" ? 4 : 3;
             Module.Restore(new ModulePreferences { Panels = panels, Portrait = portraitPanels > 0 });
@@ -253,7 +261,7 @@ namespace ChnDepartures
 
         private void UpdateIntegratedFooter()
         {
-            if (closing || dataSource == null) return;
+            if (closing || saverMode || dataSource == null) return;
             Footer.Identity.Text = dataAirport.Label + (dataTerminal == "全部" ? "" : " · " + dataTerminal);
             Footer.Clock.Text = dataSource.LocalTime(DateTimeOffset.UtcNow).ToString("HH:mm 'UTC'zzz");
             if (integratedFids != null) Footer.UpdateStatus.Text = integratedFids.IntegratedStatus;
@@ -309,7 +317,32 @@ namespace ChnDepartures
             if (integratedFeeds == null) return;
             RemoveIntegratedRenderer();
             integratedFeeds.Dispose();
+            integratedFeeds = null;
             integratedMenu.Dispose();
+        }
+
+        internal void SetSaverProfile(SaverProfile profile)
+        {
+            saverMode = true;
+            FullScreen = true;
+            TopLevel = false;
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            MinimumSize = Size.Empty;
+            Dock = DockStyle.Fill;
+            Footer.Hide();
+            Display.ContextMenuStrip = null;
+            styleId = profile.Style;
+            dataAirport = integratedFeeds.Airports.Single(airport => airport.Id == profile.Airport);
+            dataTerminal = profile.Terminal;
+            windowHours = profile.Hours;
+            screenLayout = profile.Layout;
+            international = null;
+            Display.SizeChanged += (sender, args) =>
+            {
+                if (Module != null && styleId == "XMN" && screenLayout == DisplayLayout.Automatic)
+                    ApplyIntegratedLayout();
+            };
         }
 
         private void RemoveIntegratedRenderer()

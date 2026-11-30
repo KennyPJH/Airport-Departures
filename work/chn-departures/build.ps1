@@ -67,7 +67,9 @@ $fids = Join-Path $root 'fids-desktop'
 $inputs = & (Join-Path $fids 'src\can-t2-departures\compiler-inputs.ps1') -Framework (Split-Path -Parent $compiler)
 $arguments += '/define:CHN_HOST,PKX_HD,PKX_SAVER'
 $arguments += $inputs.References + $inputs.Resources + $inputs.Sources
-foreach ($name in @('IntegratedWindow.cs','IntegratedFeeds.cs','FidsDisplay.cs')) { $arguments += (Join-Path $source $name) }
+foreach ($name in @('IntegratedWindow.cs','IntegratedFeeds.cs','FidsDisplay.cs','SaverProfiles.cs','SaverOptions.cs')) {
+    $arguments += (Join-Path $source $name)
+}
 if($Check){
     foreach ($name in @('ChnChecks.cs','ChnSaverChecks.cs','IntegratedChecks.cs')) { $arguments += (Join-Path $source $name) }
 }

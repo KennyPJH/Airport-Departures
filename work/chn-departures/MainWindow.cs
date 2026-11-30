@@ -48,9 +48,12 @@ namespace ChnDepartures
             {
                 if (integrated) StartIntegrated();
                 else if (Module == null) SelectFlight(initialSelection);
-                int rightWidth = new ToolStripItem[] { Footer.Airports, Footer.Flights, Footer.Clock, Footer.Options }
-                    .Sum(item => item.GetPreferredSize(Size.Empty).Width + item.Margin.Horizontal);
-                MinimumSize = new Size(Math.Max(720, rightWidth + Footer.Padding.Horizontal + Width - ClientSize.Width + 2), 480);
+                if (!saverMode)
+                {
+                    int rightWidth = new ToolStripItem[] { Footer.Airports, Footer.Flights, Footer.Clock, Footer.Options }
+                        .Sum(item => item.GetPreferredSize(Size.Empty).Width + item.Margin.Horizontal);
+                    MinimumSize = new Size(Math.Max(720, rightWidth + Footer.Padding.Horizontal + Width - ClientSize.Width + 2), 480);
+                }
                 pulse.Start();
             };
             Application.AddMessageFilter(this);
@@ -233,6 +236,7 @@ namespace ChnDepartures
 
         internal bool RouteKey(Keys keys)
         {
+            if (saverMode) return false;
             if (integratedFeeds != null) return RouteIntegratedKey(keys);
             if (Module == null) return false;
             switch (keys)
@@ -259,6 +263,7 @@ namespace ChnDepartures
 
         public bool PreFilterMessage(ref Message message)
         {
+            if (saverMode) return false;
             if (integratedFeeds != null)
             {
                 if (closing || (!ContainsFocus && !Footer.Options.DropDown.Visible)) return false;
@@ -293,6 +298,8 @@ namespace ChnDepartures
         {
             if (disposing)
             {
+                closing = true;
+                CloseIntegrated();
                 Application.RemoveMessageFilter(this);
                 pulse.Dispose();
                 emptyMenu.Dispose();

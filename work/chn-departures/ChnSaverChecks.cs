@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using PkxDepartures;
 namespace ChnDepartures
 {
     internal static class ChnSaverChecks
@@ -49,7 +52,134 @@ namespace ChnDepartures
             using(var a=Graphics.FromImage(old))using(var b=Graphics.FromImage(current))
             using(var surface=new SaverSurface(IntPtr.Zero){ClientSize=new Size(320,180),Frame=current,Outgoing=old,Progress=0.5f})
             {a.Clear(Color.Red);b.Clear(Color.Blue);surface.DrawToBitmap(image,new Rectangle(0,0,320,180));Check(image.GetPixel(160,20).R>200&&image.GetPixel(160,160).B>200,"Upward airport animation");image.Save(Path.Combine(output,"saver-airport-transition.png"));}
-            File.WriteAllText(Path.Combine(output,"saver-result.txt"),"PASS: 14-item exact order; complete 2/3-language page rounds; preview-host 14 switches and wrap; XMN landscape; 4 screen aspect ratios; upward airport transition.\r\n");
+            CheckProfiles(output);
+            CheckMixedDisplays(output);
+            File.WriteAllText(Path.Combine(output,"saver-result.txt"),"PASS: original 14-item order and transitions, settings round-trip by device, independent monitors with shared rotation, and hot-plug cleanup.\r\n");
+        }
+
+        private static void CheckProfiles(string output)
+        {
+            using (var feeds = new IntegratedFeeds())
+            {
+                string path = Path.Combine(output, "saver-check-profiles.tsv");
+                var saved = new SaverProfiles();
+                var profile = new SaverProfile("FIDS-2", "XMN-demo", "T3", 8, DisplayLayout.Single);
+                saved.Set("demo-1", profile);
+                saved.Set("disconnected", new SaverProfile("FIDS-3", "ITM-demo", "全部", 2, DisplayLayout.Stacked));
+                saved.Save(path);
+                File.AppendAllText(path, "malformed\ninvalid\tFIDS-2\tXMN-demo\tT9\t4\t0\n");
+                var loaded = SaverProfiles.Load(path, feeds);
+                var recovered = loaded.Get("DEMO-1");
+                Check(recovered.Style == profile.Style && recovered.Airport == profile.Airport &&
+                    recovered.Terminal == profile.Terminal && recovered.Hours == profile.Hours &&
+                    recovered.Layout == profile.Layout, "Screen profile round trip");
+                Check(loaded.Get("invalid") == null && loaded.Get("new-screen") == null, "Unknown profile falls back to rotation");
+                using (var rotation = new SaverOptionPanel(feeds.Airports, null))
+                using (var custom = new SaverOptionPanel(feeds.Airports, recovered))
+                {
+                    Func<SaverOptionPanel, string, ComboBox> choice = (panel, name) =>
+                        panel.Controls.OfType<ComboBox>().Single(item => item.AccessibleName == name);
+                    Check(rotation.Profile() == null && !choice(rotation, "UI 版式").Enabled, "Default options stay in rotation");
+                    choice(custom, "UI 版式").SelectedIndex = Array.FindIndex(MainWindow.Styles, item => item.Key == "FIDS-3");
+                    var changed = custom.Profile();
+                    Check(changed.Style == "FIDS-3" && changed.Airport == recovered.Airport && changed.Terminal == recovered.Terminal &&
+                        changed.Hours == recovered.Hours && changed.Layout == recovered.Layout, "Changing style leaves all other settings alone");
+                    choice(custom, "机场 / 数据源").SelectedIndex = Array.FindIndex(feeds.Airports, item => item.Id == "ITM-demo");
+                    Check(custom.Profile().Terminal == "全部" && custom.Profile().Style == "FIDS-3", "Airport change lists its own terminals");
+                    choice(custom, "机场 / 数据源").SelectedIndex = Array.FindIndex(feeds.Airports, item => item.Id == "XMN-demo");
+                    Check(custom.Profile().Terminal == "T3", "Previous terminal is remembered");
+                }
+                loaded.Set("demo-1", null);
+                loaded.Save(path);
+                var after = SaverProfiles.Load(path, feeds);
+                Check(after.Get("demo-1") == null && after.Get("disconnected") != null, "Switching to rotation preserves the other screens");
+            }
+        }
+
+        private static void CheckMixedDisplays(string output)
+        {
+            Exception failure = null;
+            using (var host = new Form { Opacity = 0, ClientSize = new Size(1200, 500), ShowInTaskbar = false })
+            {
+                host.Shown += async (sender, args) =>
+                {
+                    try { await RunMixedDisplays(host, output); }
+                    catch (Exception error) { failure = error; }
+                    finally { host.Close(); }
+                };
+                Application.Run(host);
+            }
+            if (failure != null) throw new InvalidOperationException("Mixed saver session", failure);
+        }
+
+        private static async Task RunMixedDisplays(Form host, string output)
+        {
+            var original = new SaverTarget("rotation", new Rectangle(0, 0, 480, 270), host.Handle);
+            var landscape = new SaverTarget("landscape", new Rectangle(480, 0, 500, 300), host.Handle);
+            var portrait = new SaverTarget("portrait", new Rectangle(980, 0, 220, 495), host.Handle);
+            var connected = new[] { original, landscape, portrait };
+            var profiles = new SaverProfiles();
+            profiles.Set("landscape", new SaverProfile("FIDS-2", "XMN-demo", "T3", 8, DisplayLayout.Single));
+            profiles.Set("portrait", new SaverProfile("FIDS-3", "ITM-demo", "全部", 2, DisplayLayout.Stacked));
+            using (var session = new SaverSession(host.Handle, true, profiles, () => connected))
+            {
+                try
+                {
+                    var surfaces = (Dictionary<string, SaverSurface>)AirportModule.Get(session, "screens");
+                    var first = surfaces["landscape"].CustomDisplay;
+                    var second = surfaces["portrait"].CustomDisplay;
+                    await WaitForRows(first, second);
+                    var rotation = (MainWindow)AirportModule.Get(session, "source");
+                    Check(rotation.Selection.Id == ChnScreenSaver.Order[0], "Mixed session starts the original rotation");
+                    Check(!first.Footer.Visible && !second.Footer.Visible && surfaces["portrait"].ClientSize == portrait.Bounds.Size,
+                        "Independent windows fit their monitor and hide the desktop footer");
+                    Check((int)AirportModule.Get(first, "windowHours") == 8 && (string)AirportModule.Get(first, "dataTerminal") == "T3" &&
+                        (int)AirportModule.Get(second, "windowHours") == 2 && (string)AirportModule.Get(second, "dataTerminal") == "全部",
+                        "Two independent displays retain their own terminal and time window");
+                    var firstSource = (FlapSource)AirportModule.Get(first, "dataSource");
+                    var secondSource = (FlapSource)AirportModule.Get(second, "dataSource");
+                    Check(firstSource.Code == "XMN" && secondSource.Code == "ITM", "Independent sources remain separate");
+                    session.Tick();
+                    session.Advance();
+                    session.Tick();
+                    Check(rotation.Selection.Id == ChnScreenSaver.Order[1] && surfaces["rotation"].Frame != null, "Original screen still advances");
+                    Check(surfaces["landscape"].CustomDisplay == first && surfaces["portrait"].CustomDisplay == second &&
+                        surfaces["landscape"].Frame == null && surfaces["portrait"].Frame == null, "Original transition does not redraw custom screens");
+                    var fra = ((DepartureWindow)AirportModule.Get(first, "integratedFids")).IntegratedBoard;
+                    for (int retry = 0; retry < 120 && !((char[])AirportModule.Get(fra, "current")).SequenceEqual((char[])AirportModule.Get(fra, "target")); retry++)
+                        await Task.Delay(100);
+                    Check(((char[])AirportModule.Get(fra, "current")).SequenceEqual((char[])AirportModule.Get(fra, "target")),
+                        "Saver FRA flap animation settles");
+                    using (var preview = new Bitmap(first.Width, first.Height))
+                    {
+                        first.DrawToBitmap(preview, new Rectangle(Point.Empty, preview.Size));
+                        preview.Save(Path.Combine(output, "saver-custom-fra-xmn.png"));
+                    }
+                    connected = new[] { landscape, portrait };
+                    session.FitScreens();
+                    Check(AirportModule.Get(session, "source") == null && surfaces.Count == 2 && !first.IsDisposed, "All-custom setup stops the unused rotation");
+                    connected = new[] { original, portrait };
+                    session.FitScreens();
+                    Check(first.IsDisposed && !second.IsDisposed && AirportModule.Get(session, "source") != null, "Reconnected rotation leaves other display intact");
+                }
+                finally { session.ExitThread(); }
+            }
+        }
+
+        private static async Task WaitForRows(params MainWindow[] windows)
+        {
+            for (int retry = 0; retry < 120; retry++)
+            {
+                if (windows.All(window =>
+                {
+                    var control = AirportModule.Get(window, "integratedFids") as DepartureWindow;
+                    if (control == null) return false;
+                    var rows = AirportModule.Get(control.IntegratedBoard, "flights") as System.Collections.ICollection;
+                    return rows != null && rows.Count > 0;
+                })) return;
+                await Task.Delay(40);
+            }
+            Check(false, "Custom displays render the sample rows");
         }
     }
 }

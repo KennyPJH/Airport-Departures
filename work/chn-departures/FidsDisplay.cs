@@ -6,7 +6,7 @@ namespace PkxDepartures
 {
     internal partial class DepartureWindow
     {
-        internal void MountIntegrated(ContextMenuStrip parentMenu)
+        internal void MountIntegrated(ContextMenuStrip parentMenu, bool saverMode)
         {
             TopLevel = false;
             FormBorderStyle = FormBorderStyle.None;
@@ -14,9 +14,16 @@ namespace PkxDepartures
             MinimumSize = System.Drawing.Size.Empty;
             Dock = DockStyle.Fill;
             fullScreen = true;
+            screenSaver = saverMode;
             footer.Hide();
             foreach (var view in new Control[] { board, fra, xmn, itami })
                 view.ContextMenuStrip = parentMenu;
+            if (saverMode)
+                SizeChanged += (sender, args) =>
+                {
+                    if (showXmn && settings.EffectiveLayout == DisplayLayout.Automatic && xmn.Portrait != (ClientSize.Width < ClientSize.Height))
+                        ApplyLayout();
+                };
         }
 
         internal async Task ConfigureIntegrated(DisplayStyle style, FlapSource source, int hours, DisplayLayout layout)
