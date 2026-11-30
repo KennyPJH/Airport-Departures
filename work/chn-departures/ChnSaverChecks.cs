@@ -63,7 +63,7 @@ namespace ChnDepartures
             {
                 string path = Path.Combine(output, "saver-check-profiles.tsv");
                 var saved = new SaverProfiles();
-                var profile = new SaverProfile("FIDS-2", "XMN", "T3", 8, DisplayLayout.Single);
+                var profile = new SaverProfile("FIDS-2", "XMN", "T3", 24, DisplayLayout.Single);
                 saved.Set("demo-1", profile);
                 saved.Set("disconnected", new SaverProfile("FIDS-3", "ITM-demo", "全部", 2, DisplayLayout.Stacked));
                 saved.Save(path);
@@ -86,6 +86,7 @@ namespace ChnDepartures
                     Func<SaverOptionPanel, string, ComboBox> choice = (panel, name) =>
                         panel.Controls.OfType<ComboBox>().Single(item => item.AccessibleName == name);
                     Check(rotation.Profile() == null && !choice(rotation, "UI 版式").Enabled, "Default options stay in rotation");
+                    Check((string)choice(custom, "时间窗").SelectedItem == "24 小时", "Restores the 24-hour choice");
                     Check(choice(custom, "机场 / 数据源").Items.Cast<string>().All(item => !item.Contains("演示")) &&
                         choice(custom, "机场 / 数据源").Items.Count == 8, "Only real airports are selectable in saver profiles");
                     choice(custom, "UI 版式").SelectedIndex = Array.FindIndex(MainWindow.Styles, item => item.Key == "FIDS-3");
@@ -127,7 +128,7 @@ namespace ChnDepartures
             var portrait = new SaverTarget("portrait", new Rectangle(980, 0, 220, 495), host.Handle);
             var connected = new[] { original, landscape, portrait };
             var profiles = new SaverProfiles();
-            profiles.Set("landscape", new SaverProfile("FIDS-2", "XMN", "T3", 8, DisplayLayout.Single));
+            profiles.Set("landscape", new SaverProfile("FIDS-2", "XMN", "T3", 24, DisplayLayout.Single));
             profiles.Set("portrait", new SaverProfile("FIDS-3", "ITM", "全部", 2, DisplayLayout.Stacked));
             using (var session = new SaverSession(host.Handle, true, profiles, () => connected))
             {
@@ -141,7 +142,7 @@ namespace ChnDepartures
                     Check(rotation.Selection.Id == ChnScreenSaver.Order[0], "Mixed session starts the original rotation");
                     Check(!first.Footer.Visible && !second.Footer.Visible && surfaces["portrait"].ClientSize == portrait.Bounds.Size,
                         "Independent windows fit their monitor and hide the desktop footer");
-                    Check((int)AirportModule.Get(first, "windowHours") == 8 && (string)AirportModule.Get(first, "dataTerminal") == "T3" &&
+                    Check((int)AirportModule.Get(first, "windowHours") == 24 && (string)AirportModule.Get(first, "dataTerminal") == "T3" &&
                         (int)AirportModule.Get(second, "windowHours") == 2 && (string)AirportModule.Get(second, "dataTerminal") == "全部",
                         "Two independent displays retain their own terminal and time window");
                     var firstSource = (FlapSource)AirportModule.Get(first, "dataSource");

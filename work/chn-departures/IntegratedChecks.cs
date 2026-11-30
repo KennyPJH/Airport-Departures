@@ -33,6 +33,7 @@ namespace ChnDepartures
 
         private static async Task CheckIntegratedWindow(MainWindow window, string output)
         {
+            CheckFullDayWindow();
             await WaitFor(() => !window.switching && window.Module != null, "initial integrated window");
             Require(window.Footer.Airports.Text == "机场 / 数据源" && window.Footer.Flights.Text == "航站楼", "separate selectors");
             var airports = ((ToolStripMenuItem)window.integratedMenu.Items[1]).DropDownItems;
@@ -56,8 +57,10 @@ namespace ChnDepartures
                 return !window.switching && !category.HasValue;
             }, "footer category selector");
             await TrySelection(() => window.SelectDataTerminal("T3"), "terminal");
-            ClickFooter(window.Footer.TimeWindow, "8 小时");
-            await WaitFor(() => !window.switching && window.windowHours == 8, "footer time-window selector");
+            ClickFooter(window.Footer.TimeWindow, "24 小时");
+            await WaitFor(() => !window.switching && window.windowHours == 24, "footer time-window selector");
+            Require(((ToolStripMenuItem)window.integratedMenu.Items[4]).DropDownItems.Cast<ToolStripMenuItem>()
+                .Single(item => item.Text == "24 小时").Checked, "the right-click menu reflects the 24-hour selection");
             ClickFooter(window.Footer.Layouts, LayoutName(DisplayLayout.Single));
             Require(window.screenLayout == DisplayLayout.Single, "footer layout selector");
             CheckFooterSelectors(window);
@@ -76,7 +79,7 @@ namespace ChnDepartures
                 var defaults = DefaultFeed(style.Key);
                 bool? category = window.international;
                 Require(window.dataAirport.Id == defaults.Key && window.dataTerminal == defaults.Value &&
-                    window.windowHours == 8 && window.screenLayout == DisplayLayout.Single && !category.HasValue,
+                    window.windowHours == 24 && window.screenLayout == DisplayLayout.Single && !category.HasValue,
                     style.Key + " selects its default airport and terminal while retaining the display choices");
                 CheckMenu(window);
                 if (style.Key == "FIDS-2")
@@ -131,7 +134,7 @@ namespace ChnDepartures
             }
             await window.SelectIntegratedLayout(DisplayLayout.Stacked);
             await window.SelectDataAirport(window.integratedFeeds.Airports.Single(item => item.Id == "ITM"));
-            Require(window.styleId == "FIDS-3" && window.windowHours == 8 &&
+            Require(window.styleId == "FIDS-3" && window.windowHours == 24 &&
                 window.screenLayout == DisplayLayout.Stacked && window.dataTerminal == "全部", "airport retains style, time and layout");
             await WaitFor(() => FidsRowCount(window) > 0, "same style shows a second airport");
             await window.SelectDataAirport(window.integratedFeeds.Airports.Single(item => item.Id == "XMN"));
@@ -150,6 +153,17 @@ namespace ChnDepartures
             window.ToggleFullScreen();
             Require(window.FullScreen && !window.Footer.Visible, "integrated fullscreen");
             window.ToggleFullScreen();
+        }
+
+        private static void CheckFullDayWindow()
+        {
+            var now = new DateTimeOffset(2026, 11, 30, 22, 0, 0, TimeSpan.FromHours(8));
+            var rows = new[] { 23 * 60, 24 * 60, 25 * 60 }.Select((minutes, index) =>
+                ItamiSources.Make("MF" + index, "MF", now.AddMinutes(minutes), "厦门", "Xiamen", null, "", "", "")).ToList();
+            bool tomorrow;
+            var selected = ItamiSources.InWindow(rows, now, 24, out tomorrow);
+            Require(tomorrow && selected.Select(row => row.Number).SequenceEqual(new[] { "MF0" }),
+                "the full-day window reaches across midnight and ends 24 hours from now even when today's flights are over");
         }
 
         private static void ClickFooter(ToolStripDropDownButton selector, string label)

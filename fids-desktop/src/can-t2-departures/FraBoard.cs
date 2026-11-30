@@ -301,7 +301,7 @@ namespace PkxDepartures
 
         internal async Task SelectWindowAsync(int hours)
         {
-            if (hours < 1 || hours > 8) throw new ArgumentOutOfRangeException("hours");
+            if (hours < 1 || hours > 24) throw new ArgumentOutOfRangeException("hours");
             if (WindowHours == hours) return;
             WindowHours = hours;
             if (demo)

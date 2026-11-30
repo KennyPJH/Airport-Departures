@@ -280,12 +280,13 @@ namespace PkxDepartures
             var upcoming = rows.Where(row => row.WindowTime >= now.AddMinutes(-15)).ToList();
             DateTime nextDay = now.Date.AddDays(1);
             tomorrow = !HasToday(upcoming, now);
-            if (tomorrow)
+            if (tomorrow && hours < 24)
             {
                 upcoming = upcoming.Where(row => row.WindowTime.Date == nextDay).ToList();
                 if (upcoming.Count == 0) return upcoming;
+                now = upcoming.Min(row => row.WindowTime);
             }
-            var end = (tomorrow ? upcoming.Min(row => row.WindowTime) : now).AddHours(hours);
+            var end = now.AddHours(hours);
             return upcoming.Where(row => row.WindowTime < end).OrderBy(row => row.Time).ToList();
         }
 

@@ -103,13 +103,20 @@ namespace PkxDepartures
             return DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8)).DateTime;
         }
 
-        public async Task<List<Departure>> ReadAsync(CancellationToken cancellation)
+        public Task<List<Departure>> ReadAsync(CancellationToken cancellation)
+        {
+            return ReadForWindowAsync(0, cancellation);
+        }
+
+        internal async Task<List<Departure>> ReadForWindowAsync(int hours, CancellationToken cancellation)
         {
             DateTime now = BeijingTime();
             var today = ReadDayAsync(now.Date, cancellation);
             var adjacent = TryReadDayAsync(now.Date.AddDays(now.Hour < 3 ? -1 : 1), cancellation);
+            var tomorrow = hours == 24 && now.Hour < 3 ? TryReadDayAsync(now.Date.AddDays(1), cancellation) : null;
             var rows = await today.ConfigureAwait(false);
             rows.AddRange(await adjacent.ConfigureAwait(false));
+            if (tomorrow != null) rows.AddRange(await tomorrow.ConfigureAwait(false));
             return rows.GroupBy(row => new { row.Scheduled, Number = row.Codes[0].Number, row.Destination, row.International })
                 .Select(group => group.First()).OrderBy(row => row.Scheduled).ToList();
         }

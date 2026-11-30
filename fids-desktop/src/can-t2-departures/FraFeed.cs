@@ -15,7 +15,7 @@ namespace PkxDepartures
         internal const string Endpoint = "https://www.frankfurt-airport.com/de/_jcr_content.flights.json/filter";
         internal static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("W. Europe Standard Time");
         private const int PageSize = 50;
-        private const int MaxPages = 20;
+        private const int MaxPages = 32;
         private static readonly Regex OffsetSuffix = new Regex(@"(?:Z|[+-]\d{2}:?\d{2})$");
 
         internal sealed class Flight
@@ -86,9 +86,8 @@ namespace PkxDepartures
             var tomorrow = new DateTimeOffset(localDay.AddDays(1), Zone.GetUtcOffset(localDay.AddDays(1)));
             var firstPage = await ReadPageAsync(queryStart, 1, fetch, token).ConfigureAwait(false);
             bool morningPreview = false;
-            bool dayStarted = firstPage.data.Where(row => IsAirInScope(row, terminal))
-                .Select(Scheduled).Any(time => time >= midnight && time <= now);
-            if (!dayStarted)
+            if (windowHours < 24 && !firstPage.data.Where(row => IsAirInScope(row, terminal))
+                .Select(Scheduled).Any(time => time >= midnight && time <= now))
             {
                 // Verify against the start of the local service day. A midday gap is not a new first flight.
                 var first = await FirstDepartureAsync(midnight, tomorrow, queryStart, firstPage,
@@ -109,7 +108,7 @@ namespace PkxDepartures
                 foreach (var row in page.data)
                 {
                     var time = Scheduled(row);
-                    bool tooLate = time > end || (morningPreview && time >= tomorrow);
+                    bool tooLate = (windowHours == 24 ? time >= end : time > end) || (morningPreview && time >= tomorrow);
                     beyondWindow |= tooLate;
                     if (time < start || tooLate || !InScope(row, terminal)) continue;
                     var number = Code(row.fnr);

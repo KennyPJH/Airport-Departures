@@ -94,7 +94,9 @@ namespace ChnDepartures
                     feed = (IDisposable)Activator.CreateInstance(type, true);
                     native.Add(module, feed);
                 }
-                var read = (Task)AirportModule.Call(feed, "ReadAsync", token);
+                var read = module == "PKX" ?
+                    (Task)AirportModule.Call(feed, "ReadForWindowAsync", hours, token) :
+                    (Task)AirportModule.Call(feed, "ReadAsync", token);
                 await read.ConfigureAwait(false);
                 var rows = (IEnumerable)read.GetType().GetProperty("Result").GetValue(read, null);
                 return rows.Cast<object>().Select(row => ConvertNative(row, terminal)).Where(row => row != null).ToList();

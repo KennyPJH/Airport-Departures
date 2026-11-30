@@ -27,6 +27,7 @@ namespace PkxDepartures
                 {
                     CheckFeed();
                     CheckMorningWindow();
+                    CheckFullDayWindow();
                     CheckAttention();
                     CheckTypeface(args.Contains("--require-univers"));
                     CheckReplay(args[0], args.Contains("--require-univers"));
@@ -177,6 +178,23 @@ namespace PkxDepartures
             Require(calls == 1 && justAfterMidnight.First().Number == "LH201",
                 "The local midnight lookup should reuse the first page when it already covers midnight.");
             Console.WriteLine("PASS: FRA morning windows of 1–4 hours, airport scope, Berlin midnight and daytime gaps.");
+        }
+
+        private static void CheckFullDayWindow()
+        {
+            var now = DateTimeOffset.Parse("2026-11-30T05:00:00+01:00");
+            int requests = 0;
+            var flights = FraFeed.ReadAsync(now, (url, token) =>
+            {
+                int page = ++requests;
+                Require(url.Contains("&page=" + page + "&"), "Unexpected page in the 24-hour FRA window.");
+                return Task.FromResult(page < 22 ? Page(page, 23,
+                    Row(now.AddHours(page).ToString("o"), "LH " + page, "1", "A321")) :
+                    Page(page, 23, Row(now.AddHours(24).AddMinutes(-1).ToString("o"), "LH 999", "1", "A321"),
+                    Row(now.AddHours(24).ToString("o"), "LH 1000", "1", "A321")));
+            }, CancellationToken.None, 1, 24).GetAwaiter().GetResult();
+            Require(requests == 22 && flights.Count == 22 && flights.Last().Number == "LH999",
+                "The FRA day window must include the next day, paginate past 20 pages and exclude the far endpoint.");
         }
 
         private static void CheckAttention()
