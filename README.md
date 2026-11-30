@@ -107,6 +107,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 -Check
 
 整合版在编译时嵌入各机场模块。修改某个机场后，应重新运行根目录的 `build.cmd`，让改动进入整合版 EXE 和 SCR。`modules.tsv` 记录实际嵌入模块的版本与校验值。
 
+FIDS Desktop 位于 [fids-desktop/](fids-desktop/README.txt)，可单独运行厦门、广州、法兰克福及伊丹式航显。使用该目录的 `build.cmd` 编译桌面版，或在该目录运行 `build.ps1 -ScreenSaver` 编译 FIDS 屏保。
+
 更多细节见 [代码索引](SOURCE-MAP.txt)、[数据源说明](DATA-SOURCES.txt) 和 [第三方资源说明](THIRD-PARTY-NOTICES.txt)。
 
 ## 问题反馈

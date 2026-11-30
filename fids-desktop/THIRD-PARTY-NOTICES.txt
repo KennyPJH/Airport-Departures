@@ -1,0 +1,104 @@
+Third-party resources — not covered by the application's MIT license
+
+1. Source Han Sans CN Medium
+Copyright Adobe, Reserved Font Name "Source"; SIL Open Font License 1.1.
+The bundled gzip is an unchanged compressed font resource.
+See licenses/SourceHanSans-OFL.txt and the copyright metadata inside the font.
+Official project: https://github.com/adobe-fonts/source-han-sans
+
+2. Windows fonts
+No Microsoft font binaries are included. The public-source build requests
+installed Windows fonts by family name. These fonts remain subject to their
+own licenses and are not relicensed by this project.
+https://learn.microsoft.com/en-us/typography/fonts/font-faq
+
+3. Airline logos and trademarks (logos/ and symbols/)
+These are reference artwork used by the existing display application.
+Airline trademarks/artwork remain the property of their respective owners.
+The Itami nameplates (itami-assets/plates/) place airline artwork from
+itami-assets/artwork/ on the display at its original aspect ratio. Per-carrier
+sources and credits are listed in itami-assets/sources.tsv. Sources include
+airline publications, Flight Atlas references and the Aviasales image library.
+These records distinguish source credits from redistribution rights. When no
+usable mark has been found, the plate displays a plain airline name.
+This project does not grant trademark rights or claim a blanket permission
+to redistribute the artwork independently. Redistribution licenses for
+individual images have not been established by this project.
+The original collection used Soaring Symbols, existing airline materials,
+Google Flights and Kiwi artwork; per-image provenance is incomplete.
+https://soaringsymbols.org/
+Aeroflot flag-color reference:
+https://netstorage.aeroflot.ru/mailimg/logo_blue_no_skyteam_ru.png
+For a code-only release the artwork can be removed; missing icons are
+handled by leaving their image area empty. The build accepts empty folders.
+
+4. Airport dictionaries and translations
+airports.tsv is the inherited IATA/English city fallback dictionary.
+The precise upstream provenance/license of that inherited file was not
+recorded, so no third-party relicensing claim is made for it here.
+It can be replaced with an independently licensed two-column IATA/city TSV
+or an empty file; manually curated and online names continue to work.
+destinations.tsv and native-destinations.tsv contain manually maintained
+airport/city labels. native-status.tsv contains the display translations.
+Online supplemental city names come from Wikidata structured data (CC0).
+https://www.wikidata.org/wiki/Wikidata:Licensing
+
+5. Flight data service
+The program reads the airport's public display-screen service; it is not
+an official airport application or an official API SDK. Public accessibility
+does not grant ownership of the upstream data or a guaranteed service level.
+https://mobile.baiyunairport.com/
+https://api.baiyunairport.top/flight-info/queryDisplayScreen
+
+6. Xiamen board artwork and flight data
+Airport and IPORT Group marks and the departure pictogram use reference
+images supplied for the project. These assets are outside the MIT license.
+Xiamen departure information comes from the airport's public traveler page.
+https://www.xiamenairport.com.cn/hbxx/hbxx.aspx
+Aero Dili tail artwork was supplied by the project user. It is clipped to
+the original tail outline for display on the flight board.
+Batik Air Malaysia (OD) wordmark is from the carrier's terms document
+hosted by the Accountant General's Department of Malaysia.
+https://miri.anm.gov.my/images/JANM/AO/Sarawak/Miri/02-Berita/Tahun_2026/20260115/TERMA_DAN_SYARAT_BATIK_AIR.pdf
+
+XMN airline icons SC and PR were sourced from Soaring Symbols (512 px PNGs).
+SC was composited as a single round badge using the source emblem's blue.
+https://soaring-symbols.anhthang.workers.dev/airlines/shandong-airlines
+https://soaring-symbols.anhthang.workers.dev/airlines/philippine-airlines
+XMN icons AE, GS, GX, BK, and 9H were sourced from the Kiwi.com airline image
+library (128 px PNGs). White mattes were removed where needed. GS uses a
+round crop of the source's red badge.
+https://images.kiwi.com/airlines/128/AE.png
+https://images.kiwi.com/airlines/128/GS.png
+https://images.kiwi.com/airlines/128/GX.png
+https://images.kiwi.com/airlines/128/BK.png
+https://images.kiwi.com/airlines/128/9H.png
+The FU emblem was extracted with its original transparency from Fuzhou
+Airlines' published Conditions of Carriage.
+https://www.fuzhou-air.cn/fecms.pub.bucket.fu/FUYZ0416.pdf
+
+XMN badge additions Y8, GT, IT, LT and DR were sourced
+from the Kiwi.com airline image library by IATA code.
+https://images.kiwi.com/airlines/128/
+JX, NH and the monochrome LH mark were sourced from Soaring Symbols.
+https://soaringsymbols.org/ecosystem
+The CN emblem comes from Grand China Air's published Conditions of Carriage.
+https://www.hnair.com/lvxingxinxi/cxzb/ysztj/2017ysztj/202601/W020250519352496988870.pdf
+The CI plum blossom and badge colors for CI, CZ and LH use reference artwork
+supplied by the project user.
+The 9D emblem is the left-side symbol cropped from user-supplied artwork.
+The KN emblem and badge color and the 8L seal use user-supplied artwork.
+The HB emblem is the GBA tail symbol extracted from Greater Bay Airlines' published Conditions of Carriage.
+https://greaterbay-airlines.com/content/dam/gba/hk/pdf/legal-and-policy/Conditions%20of%20Carriage%20For%20Passenger%20SC%20%28eff.%2005Sep25%29.pdf
+The LT artwork is cropped to the emblem only.
+The NX badge uses the Air Macau vector emblem with the original square
+project artwork's palette. The circular crop follows the user reference.
+https://commons.wikimedia.org/wiki/File:Air_Macau_Logo.svg
+The B7 tail emblem is extracted from UNI AIR's published Conditions of Carriage.
+https://www.uniair.com.tw/rwd/download/UNI%20%20Conditions%20of%20Carriage_zh-tw.pdf
+The inverse MH badge is cropped from the Malaysia Airlines artwork supplied by the project user.
+
+Roboto Black is bundled as a static instance of Google Fonts' Roboto,
+with weight 900, width 100, and a single-face family name for GDI+.
+See licenses/Roboto-OFL.txt.
+https://github.com/google/fonts/tree/main/ofl/roboto
