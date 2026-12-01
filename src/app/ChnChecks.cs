@@ -89,6 +89,13 @@ namespace ChnDepartures
         }
         private static void CheckPekDestinationLanguages()
         {
+            var t2 = AirportModule.AssemblyFor("PEK_T2").GetType("PekT2Departures.DestinationNames", true);
+            var nameLookup = t2.GetMethod("For", BindingFlags.Public | BindingFlags.Static);
+            var singapore = nameLookup.Invoke(null, new object[] { "SIN", "", "" });
+            Check(IntegratedFeeds.Value(singapore, "English") == "Singapore", "PEK T2 name lookup can initialize");
+            var karachi = nameLookup.Invoke(null, new object[] { "KHI", "", "Karachi" });
+            Check(IntegratedFeeds.Value(karachi, "Native") == "Karachi", "PEK T2 tolerates a missing optional destination");
+
             using (var module = new AirportModule("PEK_T3", true))
             using (var image = new Bitmap(1000, 246))
             using (var graphics = Graphics.FromImage(image))
@@ -265,7 +272,7 @@ namespace ChnDepartures
                     for (int row = 0; row < 4; row++) Check(icon.GetPixel(47 * 4, (9 + row * 14) * 4).ToArgb() == expected[row].ToArgb(), "Four-colour icon row " + row);
                 }
                 MainWindow.CheckIntegrated(output);
-                File.WriteAllText(Path.Combine(output, "result.txt"), "PASS: runtime module hashes and versions, 14-entry saver rotation, ten integrated styles with default airport and terminal, independent source overrides, top-level menu commands, cross-source rendering and fullscreen.\r\n");
+                File.WriteAllText(Path.Combine(output, "result.txt"), "PASS: runtime module hashes and versions, 14-entry saver rotation, airport-first desktop menus, terminal-specific styles, manual style overrides, top-level menu commands, cross-source rendering and fullscreen.\r\n");
                 return 0;
             }
             catch (Exception error)

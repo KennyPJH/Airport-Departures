@@ -253,21 +253,163 @@ namespace ChnDepartures
             }
         }
 
+        private static void CheckCapitalEstimate()
+        {
+            var assembly = AirportModule.AssemblyFor("PEK_T3");
+            var rawType = assembly.GetType("PekFlightNetwork.PekFlight", true);
+            var raw = Activator.CreateInstance(rawType, true);
+            var fields = new Dictionary<string, string>
+            {
+                { "flight_no", "ZH9106" }, { "dep_airport", "PEK" }, { "dep_terminal", "T3" }, { "flight_mvin", "D" },
+                { "flight_line", "D" }, { "arr_airport", "SZX" }, { "plan_dep_time", "2026-12-01 16:40" },
+                { "estimate_dep_time", "2026-12-01 17:00" }, { "flight_status_desc", "预计" }
+            };
+            foreach (var field in fields) rawType.GetProperty(field.Key).SetValue(raw, field.Value, null);
+            var entries = Array.CreateInstance(rawType, 1);
+            entries.SetValue(raw, 0);
+            var convertNative = typeof(IntegratedFeeds).GetMethod("ConvertNative",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            using (var feed = (IDisposable)Activator.CreateInstance(assembly.GetType("PekDepartures.AirportFeed", true), true))
+            {
+                var native = ((IList)AirportModule.Call(feed, "Parse", entries))[0];
+                var flight = (FlapDeparture)convertNative.Invoke(null, new[] { native, "T3" });
+                Require(flight.Number == "ZH9106" && flight.Revised == "17:00" && flight.Remarks == "" &&
+                    flight.RemarksEnglish == "", "PEK estimated departure goes in Itami's revised-time column");
+                var source = new FlapSource("PEK T3", "PEK", "China Standard Time", null, false);
+                var legacy = typeof(LegacyFlightAdapter).GetMethod("ConvertRow",
+                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+                var converted = legacy.Invoke(null, new object[] { flight, native.GetType(), source, false });
+                Require(IntegratedFeeds.Value(converted, "StatusKey") == "estimated" &&
+                    IntegratedFeeds.Value(converted, "EstimatedTime") == "17:00",
+                    "PEK's combined estimate and status cell is preserved");
+
+                rawType.GetProperty("plan_dep_time").SetValue(raw, "2026-12-01 17:00", null);
+                native = ((IList)AirportModule.Call(feed, "Parse", entries))[0];
+                flight = (FlapDeparture)convertNative.Invoke(null, new[] { native, "T3" });
+                Require(flight.Time.Hour == 17 && flight.Time.Minute == 0 && flight.Revised == "" &&
+                    flight.Remarks == "" && flight.RemarksEnglish == "",
+                    "An ETD equal to the scheduled time adds neither a revision nor remarks");
+
+                rawType.GetProperty("flight_status_desc").SetValue(raw, "正在登机", null);
+                native = ((IList)AirportModule.Call(feed, "Parse", entries))[0];
+                flight = (FlapDeparture)convertNative.Invoke(null, new[] { native, "T3" });
+                Require(flight.RemarksEnglish == "Boarding", "PEK operational status remains in remarks");
+            }
+        }
+
+        private static async Task CheckItamiPageTurns(string output)
+        {
+            using (var board = new ItamiBoard { Size = new Size(950, 380) })
+            {
+                var rows = ItamiSources.Demo();
+                AirportModule.Set(board, "flights", rows);
+                AirportModule.Call(board, "ShowPage", false);
+                board.Activate(true);
+                Require(board.CanTurn, "Itami test fixture has more than one page");
+
+                board.Turn(1);
+                Require((int)AirportModule.Get(board, "page") == 1 &&
+                    AirportModule.Get(board, "previous") != null &&
+                    ((FlapDeparture[])AirportModule.Get(board, "pageFlaps")).Length > 2 &&
+                    ((Stopwatch)AirportModule.Get(board, "flip")).IsRunning, "Itami animates manual page turns through intermediate flaps");
+                int length = (int)AirportModule.Get(board, "AnimationLength");
+                Require(length >= 1400 && length < 2000, "Itami page turn should cycle through several flaps before settling");
+                var from = ((FlapDeparture[])AirportModule.Get(board, "previous"))[0];
+                var face = (Bitmap)AirportModule.Call(board, "Face", from);
+                using (var capture = new Bitmap(face.Width, face.Height * 4))
+                {
+                    using (var graphics = Graphics.FromImage(capture))
+                    {
+                        var moments = new[] { 0f, 450f, 850f, (float)length };
+                        for (int frame = 0; frame < moments.Length; frame++)
+                            AirportModule.Call(board, "DrawPageFlaps", graphics, 0,
+                                new Rectangle(0, frame * face.Height, face.Width, face.Height), moments[frame]);
+                    }
+                    for (int frame = 0; frame < 3; frame++)
+                    {
+                        bool different = Enumerable.Range(0, face.Height).Any(y =>
+                            Enumerable.Range(0, face.Width).Any(x =>
+                                capture.GetPixel(x, frame * face.Height + y) != capture.GetPixel(x, (frame + 1) * face.Height + y)));
+                        Require(different, "Consecutive Itami flip stages must show different plates");
+                    }
+                    capture.Save(Path.Combine(output, "itami-page-flip-stages.png"));
+                }
+                double dwell = ((DateTimeOffset)AirportModule.Get(board, "nextPage") - DateTimeOffset.UtcNow).TotalSeconds;
+                Require(dwell > 29 && dwell <= 30, "Itami pages should hold for thirty seconds");
+                await WaitFor(() => AirportModule.Get(board, "previous") == null, "Itami manual flip settles");
+
+                board.TogglePause();
+                AirportModule.Set(board, "nextPage", DateTimeOffset.MinValue);
+                await board.TickAsync();
+                Require((int)AirportModule.Get(board, "page") == 1, "Paused Itami board stays on the current page");
+                board.TogglePause();
+                AirportModule.Set(board, "nextPage", DateTimeOffset.MinValue);
+                await board.TickAsync();
+                Require((int)AirportModule.Get(board, "page") != 1 && AirportModule.Get(board, "previous") != null,
+                    "Itami animates automatic page turns");
+                await WaitFor(() => AirportModule.Get(board, "previous") == null, "Itami automatic flip settles");
+            }
+        }
+
+        private static async Task CheckItamiSourceChanges()
+        {
+            var now = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(9));
+            Func<string, FlapDeparture> flight = number =>
+                ItamiSources.Make(number, null, now.AddMinutes(10), "東京", "Tokyo", null, "", "", "11");
+            var firstRows = new List<FlapDeparture> { flight("NH101") };
+            var nextRows = new List<FlapDeparture>();
+            var first = new FlapSource("First", "ITM", "Tokyo Standard Time",
+                (hours, token) => Task.FromResult(firstRows), false);
+            var next = new FlapSource("Next", "ITM", "Tokyo Standard Time",
+                (hours, token) => Task.FromResult(nextRows), false);
+
+            using (var board = new ItamiBoard { Size = new Size(950, 380) })
+            {
+                board.Activate(true);
+                board.SelectSource(first);
+                await board.RefreshAsync();
+                Require(AirportModule.Get(board, "pageFlaps") != null, "Itami initial load cycles multiple flaps");
+
+                board.SelectSource(next);
+                Require(((FlapDeparture[])AirportModule.Get(board, "shown")).All(row => row == null) &&
+                    AirportModule.Get(board, "pageFlaps") == null, "Itami clears the old source before loading");
+                await board.RefreshAsync();
+                Require(AirportModule.Get(board, "pageFlaps") == null, "An empty source starts no flap animation");
+
+                nextRows = new List<FlapDeparture> { flight("JL102") };
+                await board.RefreshAsync(true);
+                var stack = (FlapDeparture[])AirportModule.Get(board, "pageFlaps");
+                Require(stack != null && stack.Contains(null) && stack.Where(row => row != null).SequenceEqual(nextRows) &&
+                    (int)AirportModule.Get(board, "AnimationLength") >= 1400,
+                    "Itami fills a new source through multiple flips even when it has just one flight");
+                await WaitFor(() => AirportModule.Get(board, "previous") == null, "Itami source change settles");
+
+                nextRows = new List<FlapDeparture> { flight("JL102"), flight("JL103") };
+                await board.RefreshAsync(true);
+                Require(AirportModule.Get(board, "previous") != null && AirportModule.Get(board, "pageFlaps") == null,
+                    "A routine refresh flips changed rows without cycling the full plate stack");
+            }
+        }
+
         private static async Task CheckIntegratedWindow(MainWindow window, string output)
         {
             CheckHanedaPanel(output);
             CheckHanedaTimeColumns(output);
             CheckHanedaBadgeAlignment(output);
             CheckFraGateCells(output);
+            CheckCapitalEstimate();
+            await CheckItamiPageTurns(output);
+            await CheckItamiSourceChanges();
             CheckHongKongFlightNumbers();
             CheckFullDayWindow();
             await CheckAllTerminals(window.integratedFeeds);
             await WaitFor(() => !window.switching && window.Module != null, "initial integrated window");
+            Require(window.Text == "Airport-Departures", "desktop window uses the product name");
             Require(window.Footer.Airports.Text == "机场 / 数据源" && window.Footer.Flights.Text == "航站楼", "separate selectors");
-            var airports = ((ToolStripMenuItem)window.integratedMenu.Items[1]).DropDownItems;
+            var airports = ((ToolStripMenuItem)window.integratedMenu.Items[0]).DropDownItems;
             Require(airports.Count == 8 && airports.Cast<ToolStripItem>().All(item => !item.Text.Contains("演示")) &&
                 window.Footer.Airports.DropDownItems.Count == airports.Count, "both desktop menus list only real airports");
-            var styleMenu = (ToolStripMenuItem)window.integratedMenu.Items[0];
+            var styleMenu = (ToolStripMenuItem)window.integratedMenu.Items[2];
             Require(styleMenu.DropDownItems.Count == Styles.Length &&
                 styleMenu.DropDownItems.Cast<ToolStripItem>().Count(item => item.Text.StartsWith("厦门高崎", StringComparison.Ordinal)) == 1 &&
                 styleMenu.DropDownItems.Cast<ToolStripItem>().Count(item => item.Text.StartsWith("广州白云", StringComparison.Ordinal)) == 2,
@@ -284,6 +426,8 @@ namespace ChnDepartures
                 bool? category = window.international;
                 return !window.switching && !category.HasValue;
             }, "footer category selector");
+            await CheckAirportFirstSelection(window);
+            await window.SelectDataAirport(window.integratedFeeds.Airports.Single(item => item.Id == "XMN"));
             await TrySelection(() => window.SelectDataTerminal("T3"), "terminal");
             ClickFooter(window.Footer.TimeWindow, "24 小时");
             await WaitFor(() => !window.switching && window.windowHours == 24, "footer time-window selector");
@@ -300,19 +444,25 @@ namespace ChnDepartures
                 ItamiSources.SelectWindow(originalSource, rows, 8, out tomorrow).Count, "time window filters the sample");
             ClickFooter(window.Footer.Styles, "北京首都 T2");
             await WaitFor(() => !window.switching && window.styleId == "PEK_T2", "footer UI selector");
+            Require(window.dataAirport.Id == "XMN" && window.dataTerminal == "T3" && window.dataSource == originalSource,
+                "manual style override keeps the same feed");
+            await window.SelectDataAirport(window.integratedFeeds.Airports.Single(item => item.Id == "PEK"));
+            await window.SelectDataTerminal("T2");
             await CheckPekTerminalSwitch(window, output);
             foreach (var style in Styles)
             {
-                await TrySelection(() => window.SelectIntegratedStyle(style.Key), style.Key);
-                Require(window.Display.Controls.Count == 1, "one embedded window");
                 var defaults = DefaultFeed(style.Key);
-                bool? category = window.international;
-                Require(window.dataAirport.Id == defaults.Key && window.dataTerminal == defaults.Value &&
-                    window.windowHours == 24 && window.screenLayout == DisplayLayout.Single && (style.Key == "FIDS-4" ? category == true : !category.HasValue),
-                    style.Key + " selects its default airport and terminal while retaining the display choices");
+                var airport = window.integratedFeeds.Airports.Single(item => item.Id == defaults.Key);
+                if (window.dataAirport == airport)
+                    await window.SelectDataAirport(window.integratedFeeds.Airports.First(item => item != airport));
+                await TrySelection(() => window.SelectDataAirport(airport), defaults.Key);
+                await TrySelection(() => window.SelectDataTerminal(defaults.Value), defaults.Value);
+                Require(window.Display.Controls.Count == 1 && window.styleId == style.Key &&
+                    window.windowHours == 24 && window.screenLayout == DisplayLayout.Single,
+                    style.Key + " follows the airport and terminal while retaining the display choices");
                 CheckMenu(window);
                 foreach (var items in new[] { window.Footer.Flights.DropDownItems,
-                    ((ToolStripMenuItem)window.integratedMenu.Items[2]).DropDownItems,
+                    ((ToolStripMenuItem)window.integratedMenu.Items[1]).DropDownItems,
                     window.Footer.Categories.DropDownItems, ((ToolStripMenuItem)window.integratedMenu.Items[3]).DropDownItems })
                     Require(items.Cast<ToolStripItem>().Any(item => item.Text == "全部"), "Both desktop menus offer the full scope");
                 if (style.Key == "FIDS-2")
@@ -331,7 +481,10 @@ namespace ChnDepartures
                 if (style.Key == "FIDS-4") await window.SelectIntegratedCategory(null);
                 await window.SelectDataAirport(window.integratedFeeds.Airports.Single(item => item.Id == "XMN"));
                 await window.SelectDataTerminal("T3");
-                Require(window.styleId == style.Key && window.dataTerminal == "T3", "explicit airport override still works");
+                var xmnSource = window.dataSource;
+                await window.SelectIntegratedStyle(style.Key);
+                Require(window.styleId == style.Key && window.dataTerminal == "T3" && window.dataSource == xmnSource,
+                    "explicit UI override still displays the selected airport and terminal");
                 if (window.IsFidsStyle)
                 {
                     await WaitFor(() => FidsRowCount(window) > 0, style.Key + " renders XMN sample data");
@@ -380,10 +533,10 @@ namespace ChnDepartures
             await window.SelectIntegratedLayout(DisplayLayout.Stacked);
             await window.SelectDataAirport(window.integratedFeeds.Airports.Single(item => item.Id == "ITM"));
             Require(window.styleId == "FIDS-3" && window.windowHours == 24 &&
-                window.screenLayout == DisplayLayout.Stacked && window.dataTerminal == "全部", "airport retains style, time and layout");
+                window.screenLayout == DisplayLayout.Stacked && window.dataTerminal == "全部", "airport selects its style and retains time and layout");
             await WaitFor(() => FidsRowCount(window) > 0, "same style shows a second airport");
             await window.SelectDataAirport(window.integratedFeeds.Airports.Single(item => item.Id == "XMN"));
-            Require(window.dataTerminal == "T3", "remember terminal per airport");
+            Require(window.dataTerminal == "T3" && window.styleId == "FIDS-0", "Xiamen restores its remembered terminal and selects its style");
             await window.SelectIntegratedStyle("FIDS-0");
             await window.SelectIntegratedLayout(PortraitFour);
             var xmn = window.integratedFids.IntegratedBoard;
@@ -398,6 +551,31 @@ namespace ChnDepartures
             window.ToggleFullScreen();
             Require(window.FullScreen && !window.Footer.Visible, "integrated fullscreen");
             window.ToggleFullScreen();
+        }
+
+        private static async Task CheckAirportFirstSelection(MainWindow window)
+        {
+            var selections = new[] {
+                new[] { "PEK", "T3", "T2", "PEK_T3", "PEK_T2" },
+                new[] { "CAN", "T2", "T3", "CAN_T2", "CAN_T3" }
+            };
+            foreach (var selection in selections)
+            {
+                var airport = window.integratedFeeds.Airports.Single(item => item.Id == selection[0]);
+                ((ToolStripMenuItem)window.integratedMenu.Items[0]).DropDownItems.Cast<ToolStripMenuItem>()
+                    .Single(item => item.Text == airport.Label).PerformClick();
+                await WaitFor(() => !window.switching && window.dataAirport == airport, airport.Id + " airport selection");
+                Require(window.dataTerminal == selection[1] && window.styleId == selection[3], airport.Id + " default terminal and style");
+                ClickFooter(window.Footer.Flights, selection[2]);
+                await WaitFor(() => !window.switching && window.dataTerminal == selection[2], airport.Id + " terminal selection");
+                Require(window.styleId == selection[4], airport.Id + " terminal selects its style");
+                ClickFooter(window.Footer.Flights, "全部");
+                await WaitFor(() => !window.switching && window.dataTerminal == "全部", airport.Id + " all terminals");
+                Require(window.styleId == selection[4], airport.Id + " all terminals retains the current style");
+            }
+            var pek = window.integratedFeeds.Airports.Single(item => item.Id == "PEK");
+            await window.SelectDataAirport(pek);
+            Require(window.dataTerminal == "T3" && window.styleId == "PEK_T3", "returning to PEK selects its default terminal");
         }
 
         private static async Task CheckPekTerminalSwitch(MainWindow window, string output)
@@ -418,6 +596,7 @@ namespace ChnDepartures
                 now.ToString("yyyy-MM-dd HH:mm") + "\"}]}");
             ControlEventHandler configureCache = (sender, args) =>
             {
+                if (window.styleId != "PEK_T2") return;
                 var feed = AirportModule.Get(args.Control, "feed");
                 AirportModule.Set(AirportModule.Get(feed, "transport"), "directory", cache);
             };
@@ -432,9 +611,13 @@ namespace ChnDepartures
                 await window.ChangeData();
                 await WaitFor(() => NativeFlightNumbers(window).SequenceEqual(new[] { "CA2222" }), "PEK T2 layout starts with the T2 feed");
                 ClickFooter(window.Footer.Flights, "T3");
-                await WaitFor(() => window.dataTerminal == "T3" && (bool)AirportModule.Get(window.Module.Window, "refreshing"),
-                    "PEK T2 layout waits for selected T3 data");
-                Require(window.Module.Id == "PEK_T2" && NativeRowCount(window) == 0, "T2 cache is absent while T3 loads");
+                await WaitFor(() => !window.switching && window.dataTerminal == "T3", "PEK T3 terminal selection");
+                Require(window.Module.Id == "PEK_T3", "PEK T3 terminal loads the T3 renderer");
+                await window.SelectIntegratedStyle("PEK_T2");
+                await WaitFor(() => (bool)AirportModule.Get(window.Module.Window, "refreshing"),
+                    "manual PEK T2 layout waits for selected T3 data");
+                Require(window.dataTerminal == "T3" && window.Module.Id == "PEK_T2" && NativeRowCount(window) == 0,
+                    "T2 cache is absent while T3 loads");
 
                 var nativeFeed = AirportModule.Get(window.Module.Window, "feed");
                 var day = AirportModule.Call(AirportModule.Get(nativeFeed, "transport"), "Cached", now.Date);
@@ -510,14 +693,15 @@ namespace ChnDepartures
         private static void CheckFooterSelectors(MainWindow window)
         {
             var footer = window.Footer;
-            var selectors = new[] { footer.Styles, footer.Airports, footer.Flights, footer.Categories, footer.TimeWindow, footer.Layouts };
+            var selectors = new[] { footer.Airports, footer.Flights, footer.Styles, footer.Categories, footer.TimeWindow, footer.Layouts };
             for (int index = 0; index < selectors.Length; index++)
             {
                 var button = selectors[index];
                 var menu = (ToolStripMenuItem)window.integratedMenu.Items[index];
                 Func<ToolStripItemCollection, string[]> options = items => items.Cast<ToolStripMenuItem>()
                     .Select(item => item.Text + "|" + item.Checked).ToArray();
-                Require(footer.Items.Contains(button) && button.Text == menu.Text && button.Enabled == menu.Enabled &&
+                Require(footer.Items.IndexOf(button) == footer.Items.IndexOf(footer.Airports) + index &&
+                    button.Text == menu.Text && button.Enabled == menu.Enabled &&
                     options(button.DropDownItems).SequenceEqual(options(menu.DropDownItems)),
                     button.Text + " has the same choices and selection in both menus");
             }
@@ -608,7 +792,7 @@ namespace ChnDepartures
             Require(previous.Available && next.Available && previous.Enabled == canTurn && next.Enabled == canTurn,
                 window.FidsStyle + " paging commands track available pages (can turn: " + canTurn +
                 ", previous: " + previous.Available + "/" + previous.Enabled + ", next: " + next.Available + "/" + next.Enabled + ")");
-            Require(pause.Available == (window.FidsStyle != DisplayStyle.Frankfurt) &&
+            Require(pause.Available &&
                 language.Available == (window.FidsStyle == DisplayStyle.Xiamen || window.FidsStyle == DisplayStyle.Haneda),
                 "FIDS exposes pause and language where the renderer supports them");
             if (pause.Available)

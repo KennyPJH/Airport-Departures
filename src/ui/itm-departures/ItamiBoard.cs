@@ -23,6 +23,10 @@ namespace PkxDepartures
     {
         private const int WidthUnits = 1480, PreviewHeight = 738, PanelGap = 8;
         private const int FooterHeight = 25;
+        private const int FlipMilliseconds = 520;
+        private const int PageFlapMilliseconds = 110;
+        private const int PageFlapColumnDelay = 32, PageFlapPanelDelay = 90;
+        private const int MinPageFlaps = 5, MaxPageFlaps = 11;
         private const int FirstRow = 94, RowHeight = 68;
         private const int FrameLeft = 26, FrameWidth = WidthUnits - 2 * FrameLeft;
         private static readonly int[] Columns = { 105, 303, 462, 765, 939, 1111, 1301, 1441 };
@@ -46,7 +50,7 @@ namespace PkxDepartures
         private List<FlapDeparture> snapshot = new List<FlapDeparture>();
         private readonly Dictionary<Tuple<DateTime, string>, DateTimeOffset?> capitalSchedules =
             new Dictionary<Tuple<DateTime, string>, DateTimeOffset?>();
-        private FlapDeparture[] shown = new FlapDeparture[1], previous;
+        private FlapDeparture[] shown = new FlapDeparture[1], previous, pageFlaps;
         private readonly Stopwatch flip = new Stopwatch();
         private readonly Dictionary<FlapDeparture, Bitmap> faces = new Dictionary<FlapDeparture, Bitmap>();
         protected int rowsPerPanel = 1;
@@ -68,6 +72,7 @@ namespace PkxDepartures
         internal DateTimeOffset? Updated { get; private set; }
         internal ItamiLayout LayoutMode { get; private set; }
         internal int WindowHours { get; private set; }
+        protected virtual int PageSeconds { get { return 30; } }
         protected int PanelCount { get { return LayoutMode == ItamiLayout.Single ? 1 : 2; } }
         protected int PageSize { get { return rowsPerPanel * PanelCount; } }
         protected virtual int PageCount { get { return Math.Max(1, (flights.Count + PageSize - 1) / PageSize); } }
@@ -82,7 +87,7 @@ namespace PkxDepartures
                 ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             animation.Tick += (sender, args) =>
             {
-                if (flip.ElapsedMilliseconds >= 390 + RowDelay * (rowsPerPanel - 1)) StopFlip();
+                if (flip.ElapsedMilliseconds >= AnimationLength) StopFlip();
                 Invalidate();
             };
         }
@@ -162,11 +167,15 @@ namespace PkxDepartures
                 ApplyWindow();
                 page = Math.Min(page, PageCount - 1);
                 error = "";
-                bool first = !Updated.HasValue;
+                bool fillingBoard = flights.Count > 0 && shown.All(row => row == null);
                 Updated = DateTimeOffset.UtcNow;
                 nextRefresh = source.Live ? Updated.Value.Add(source.RefreshInterval) : DateTimeOffset.MaxValue;
-                if (first) nextPage = Updated.Value.AddSeconds(15);
-                ShowPage(true);
+                if (fillingBoard)
+                {
+                    nextPage = Updated.Value.AddSeconds(PageSeconds);
+                    ShowPageWithFlaps();
+                }
+                else ShowPage(true);
             }
             catch (Exception failure)
             {
@@ -193,7 +202,7 @@ namespace PkxDepartures
             CancelRequest();
             page = 0;
             ApplyWindow();
-            nextPage = DateTimeOffset.UtcNow.AddSeconds(15);
+            nextPage = DateTimeOffset.UtcNow.AddSeconds(PageSeconds);
             ShowPage(false);
             if (Source.Live || !Updated.HasValue) await RefreshAsync(true);
         }
@@ -237,14 +246,21 @@ namespace PkxDepartures
         {
             if (!CanTurn) return;
             page = (page + PageCount + direction) % PageCount;
-            nextPage = DateTimeOffset.UtcNow.AddSeconds(15);
+            nextPage = DateTimeOffset.UtcNow.AddSeconds(PageSeconds);
+            ShowPageWithFlaps();
+        }
+
+        private void ShowPageWithFlaps()
+        {
             ShowPage(true);
+            if (previous != null)
+                pageFlaps = previous.Concat(shown).Distinct().ToArray();
         }
 
         internal void TogglePause()
         {
             Paused = !Paused;
-            nextPage = DateTimeOffset.UtcNow.AddSeconds(15);
+            nextPage = DateTimeOffset.UtcNow.AddSeconds(PageSeconds);
         }
 
         protected virtual void TickClock(DateTimeOffset now) { }
@@ -260,6 +276,7 @@ namespace PkxDepartures
             if (animate && !shown.Zip(next, SameFace).All(equal => equal))
             {
                 previous = shown;
+                pageFlaps = null;
                 if (scale > 0)
                     foreach (var flight in previous.Concat(next)) Face(flight);
                 flip.Restart();
@@ -275,7 +292,7 @@ namespace PkxDepartures
         {
             animation.Stop();
             flip.Reset();
-            previous = null;
+            previous = pageFlaps = null;
             ReleaseUnusedFaces();
         }
 
@@ -305,6 +322,15 @@ namespace PkxDepartures
         private int BottomRail { get { return panelHeight - Math.Max(3, Pixels(12)); } }
         private int RowTop(int row) { return Pixels(FirstRow) + (BottomRail - Pixels(FirstRow)) * row / rowsPerPanel; }
         private int RowDelay { get { return Math.Min(37, 260 / Math.Max(1, rowsPerPanel - 1)); } }
+        private static int PageFlapLength { get { return (Columns.Length - 2) * PageFlapColumnDelay + MaxPageFlaps * PageFlapMilliseconds; } }
+        private int AnimationLength
+        {
+            get
+            {
+                return RowDelay * (rowsPerPanel - 1) +
+                    (pageFlaps == null ? FlipMilliseconds : PageFlapLength + (PanelCount - 1) * PageFlapPanelDelay);
+            }
+        }
 
         protected virtual void Reflow(Size size, int firstFlight)
         {
@@ -361,8 +387,11 @@ namespace PkxDepartures
                         origin.Y + (rowTop + rowBottom - next.Height) / 2, next.Width, next.Height);
                     if (previous == null || previous[index] == shown[index])
                         g.DrawImageUnscaled(next, target.Location);
+                    else if (pageFlaps != null)
+                        DrawPageFlaps(g, index, target, elapsed - RowDelay * row - PageFlapPanelDelay * panel);
                     else
-                        DrawFlip(g, Face(previous[index]), next, target, (elapsed - RowDelay * row) / 390);
+                        DrawFlip(g, Face(previous[index]), next, target, new Rectangle(Point.Empty, next.Size),
+                            (elapsed - RowDelay * row) / FlipMilliseconds);
                 }
             }
             g.Restore(state);
@@ -441,28 +470,67 @@ namespace PkxDepartures
             return bitmap;
         }
 
-        private static void Blit(Graphics g, Bitmap face, Rectangle target, int sourceY, int sourceHeight)
+        private void DrawPageFlaps(Graphics g, int index, Rectangle row, float elapsed)
         {
-            if (target.Height > 0)
-                g.DrawImage(face, target, 0, sourceY, face.Width, sourceHeight, GraphicsUnit.Pixel);
+            var oldFlight = previous[index];
+            var newFlight = shown[index];
+            if (elapsed <= 0 || elapsed >= PageFlapLength)
+            {
+                g.DrawImageUnscaled(Face(elapsed <= 0 ? oldFlight : newFlight), row.Location);
+                return;
+            }
+
+            // Split the cached row at the physical columns. Each stack has its own start and stop.
+            int faceLeft = Pixels(FrameLeft + 3);
+            int left = 0;
+            for (int column = 0; column < Columns.Length - 1; column++)
+            {
+                int right = column == Columns.Length - 2 ? row.Width :
+                    Math.Min(row.Width, Pixels(Columns[column + 1]) - faceLeft);
+                if (right <= left) continue;
+                int flapCount = MinPageFlaps + (index * 13 + column * 5) % (MaxPageFlaps - MinPageFlaps + 1);
+                float time = elapsed - column * PageFlapColumnDelay;
+                var slice = new Rectangle(left, 0, right - left, row.Height);
+                var target = new Rectangle(row.X + left, row.Y, slice.Width, slice.Height);
+                left = right;
+                if (time <= 0 || time >= flapCount * PageFlapMilliseconds)
+                {
+                    Blit(g, Face(time <= 0 ? oldFlight : newFlight), target, slice);
+                    continue;
+                }
+
+                int flap = (int)(time / PageFlapMilliseconds);
+                int first = index * 7 + column * 3 + flap;
+                var from = flap == 0 ? oldFlight : pageFlaps[(first - 1) % pageFlaps.Length];
+                var to = flap + 1 == flapCount ? newFlight : pageFlaps[first % pageFlaps.Length];
+                DrawFlip(g, Face(from), Face(to), target, slice, (time % PageFlapMilliseconds) / PageFlapMilliseconds);
+            }
         }
 
-        private static void DrawFlip(Graphics g, Bitmap previous, Bitmap next, Rectangle row, float progress)
+        private static void Blit(Graphics g, Bitmap face, Rectangle target, Rectangle source)
         {
-            if (progress <= 0 || progress >= 1)
+            if (target.Height > 0)
+                g.DrawImage(face, target, source, GraphicsUnit.Pixel);
+        }
+
+        private static void DrawFlip(Graphics g, Bitmap previous, Bitmap next, Rectangle row, Rectangle slice, float progress)
+        {
+            if (progress <= 0 || progress >= 1 || previous == next)
             {
-                g.DrawImageUnscaled(progress <= 0 ? previous : next, row.Location);
+                Blit(g, progress <= 0 ? previous : next, row, slice);
                 return;
             }
             int half = row.Height / 2, pivot = row.Y + half;
-            Blit(g, next, new Rectangle(row.X, row.Y, row.Width, half), 0, half);
             int lower = row.Height - half;
-            Blit(g, previous, new Rectangle(row.X, pivot, row.Width, lower), half, lower);
+            var topSlice = new Rectangle(slice.X, 0, slice.Width, half);
+            var bottomSlice = new Rectangle(slice.X, half, slice.Width, lower);
+            Blit(g, next, new Rectangle(row.X, row.Y, row.Width, half), topSlice);
+            Blit(g, previous, new Rectangle(row.X, pivot, row.Width, lower), bottomSlice);
             int height = (int)(half * Math.Abs(1 - 2 * progress));
             if (progress < 0.5f)
-                Blit(g, previous, new Rectangle(row.X, pivot - height, row.Width, height), 0, half);
+                Blit(g, previous, new Rectangle(row.X, pivot - height, row.Width, height), topSlice);
             else
-                Blit(g, next, new Rectangle(row.X, pivot, row.Width, height), half, lower);
+                Blit(g, next, new Rectangle(row.X, pivot, row.Width, height), bottomSlice);
         }
 
         private void DrawFace(Graphics g, FlapDeparture flight, int y)

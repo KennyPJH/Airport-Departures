@@ -29,6 +29,7 @@ namespace PkxDepartures
         private const int RowDelayMilliseconds = 18;
         private const int PanelDelayMilliseconds = 44;
         private const int RefreshSeconds = 60;
+        private const int PageSeconds = 30;
         private const string Alphabet = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789*-.:'/,()+&";
         private const int FlightWidth = 9;
         private const int DestinationWidth = 20;
@@ -79,6 +80,7 @@ namespace PkxDepartures
         private CancellationTokenSource request;
         private bool abandoned;
         private DateTimeOffset next;
+        private DateTimeOffset nextPage = DateTimeOffset.MaxValue;
         private DateTimeOffset? updated;
         private int failures;
         private bool active;
@@ -99,6 +101,7 @@ namespace PkxDepartures
         internal int PanelRows { get; private set; }
         internal int WindowHours { get; private set; }
         internal bool CanTurn { get { return PageCount > 1; } }
+        internal bool Paused { get; private set; }
         internal bool Updating { get { return request != null; } }
         internal bool Failed { get { return failures > 0; } }
         internal DateTimeOffset? Updated { get { return updated; } }
@@ -157,6 +160,7 @@ namespace PkxDepartures
             next = DateTimeOffset.MinValue;
             updated = null;
             failures = page = 0;
+            nextPage = DateTimeOffset.MaxValue;
             flights.Clear();
             Present(false);
         }
@@ -169,6 +173,7 @@ namespace PkxDepartures
                 if (request != null) { abandoned = true; request.Cancel(); }
                 animation.Stop();
                 attentionTimer.Stop();
+                nextPage = DateTimeOffset.MaxValue;
             }
             else
             {
@@ -227,7 +232,14 @@ namespace PkxDepartures
 
         public Task TickAsync()
         {
-            return !demo && DateTimeOffset.UtcNow >= next ? RefreshAsync() : Task.FromResult(0);
+            var now = DateTimeOffset.UtcNow;
+            if (active && !Paused && CanTurn)
+            {
+                if (nextPage == DateTimeOffset.MaxValue) nextPage = now.AddSeconds(PageSeconds);
+                else if (now >= nextPage) Turn(1);
+            }
+            else nextPage = DateTimeOffset.MaxValue;
+            return active && !demo && now >= next ? RefreshAsync() : Task.FromResult(0);
         }
 
         internal void SelectPanels(int count) { SelectLayout(count, false); }
@@ -263,6 +275,7 @@ namespace PkxDepartures
             PanelRows = FitRows();
             page = Math.Min(PageCount - 1, firstRow / VisibleRows);
             ReleaseRendering();
+            nextPage = DateTimeOffset.MaxValue;
             Present(false);
         }
 
@@ -271,6 +284,7 @@ namespace PkxDepartures
             if (hours < 1 || hours > 24) throw new ArgumentOutOfRangeException("hours");
             if (WindowHours == hours) return;
             WindowHours = hours;
+            nextPage = DateTimeOffset.MaxValue;
             if (demo)
             {
                 PresentDemo();
@@ -290,7 +304,14 @@ namespace PkxDepartures
         {
             if (!CanTurn) return;
             page = (page + direction + PageCount) % PageCount;
-            Present(false);
+            nextPage = DateTimeOffset.UtcNow.AddSeconds(PageSeconds);
+            Present();
+        }
+
+        internal void TogglePause()
+        {
+            Paused = !Paused;
+            nextPage = DateTimeOffset.MaxValue;
         }
 
         private void Present(bool animate = true)

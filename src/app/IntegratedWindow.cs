@@ -74,6 +74,11 @@ namespace ChnDepartures
             }
         }
 
+        private static bool HasTerminalStyles(FeedAirport airport)
+        {
+            return airport.Id == "PEK" || airport.Id == "CAN";
+        }
+
         private void InitializeIntegrated(bool startHaneda)
         {
             if (startHaneda) { styleId = "FIDS-4"; international = true; }
@@ -204,13 +209,13 @@ namespace ChnDepartures
         private void BuildIntegratedMenus()
         {
             ClearOptions(integratedMenu.Items);
+            AddIntegratedSelector(Footer.Airports, AddDataAirports);
+            AddIntegratedSelector(Footer.Flights, AddDataTerminals);
             AddIntegratedSelector(Footer.Styles, items =>
             {
                 foreach (var style in Styles)
                     items.Add(Option(style.Value, styleId == style.Key, () => SelectIntegratedStyle(style.Key)));
             });
-            AddIntegratedSelector(Footer.Airports, AddDataAirports);
-            AddIntegratedSelector(Footer.Flights, AddDataTerminals);
             AddIntegratedSelector(Footer.Categories, items =>
             {
                 items.Add(Option(CategoryLabels[0], !dataAirport.HasCategories || !international.HasValue, () => SelectIntegratedCategory(null)));
@@ -279,7 +284,11 @@ namespace ChnDepartures
         {
             if (switching || closing || dataAirport == airport) return Task.FromResult(0);
             dataAirport = airport;
-            if (!terminals.TryGetValue(airport.Id, out dataTerminal)) dataTerminal = airport.Terminals[0].Key;
+            styleId = airport.Id == "PEK" ? "PEK_T3" : airport.Id == "CAN" ? "CAN_T2" :
+                Styles.Single(style => DefaultFeed(style.Key).Key == airport.Id).Key;
+            if (HasTerminalStyles(airport)) dataTerminal = DefaultFeed(styleId).Value;
+            else if (!terminals.TryGetValue(airport.Id, out dataTerminal)) dataTerminal = airport.Terminals[0].Key;
+            if (airport.Id == "HND") international = true;
             return ChangeData();
         }
 
@@ -287,19 +296,21 @@ namespace ChnDepartures
         {
             if (switching || closing || terminal == dataTerminal) return Task.FromResult(0);
             dataTerminal = terminal;
-            terminals[dataAirport.Id] = terminal;
+            if (!HasTerminalStyles(dataAirport)) terminals[dataAirport.Id] = terminal;
+            else if (terminal != "全部")
+            {
+                var terminalFeed = Style(dataAirport.Id, terminal);
+                var terminalStyle = Styles.FirstOrDefault(style => DefaultFeed(style.Key).Equals(terminalFeed)).Key;
+                if (terminalStyle != null) styleId = terminalStyle;
+            }
             return ChangeData();
         }
 
         private Task SelectIntegratedStyle(string style)
         {
             if (switching || closing || styleId == style) return Task.FromResult(0);
-            var defaults = DefaultFeed(style);
             styleId = style;
-            if (style == "FIDS-4") international = true;
-            dataAirport = integratedFeeds.Airports.Single(airport => airport.Id == defaults.Key);
-            dataTerminal = defaults.Value;
-            return ChangeData();
+            return ShowIntegratedStyle();
         }
 
         private Task SelectIntegratedCategory(bool? category)

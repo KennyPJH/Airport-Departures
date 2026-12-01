@@ -130,10 +130,15 @@ namespace ChnDepartures
             if (numbers == null || numbers.Length == 0 || string.IsNullOrWhiteSpace(numbers[0])) return null;
             var scheduled = (DateTime)AirportModule.Get(row, "Scheduled");
             var latest = (DateTime?)AirportModule.Get(row, "RelevantUntil");
-            DateTimeOffset? revised = latest.HasValue && latest.Value > scheduled ? ItamiSources.ChinaTime(latest.Value) : (DateTimeOffset?)null;
+            bool estimateOnly = Value(row, "StatusKey") == "estimated";
+            var estimate = estimateOnly ? (DateTime?)AirportModule.Get(row, "EstimatedAt") : null;
+            DateTimeOffset? revised = estimate.HasValue && estimate != scheduled
+                ? ItamiSources.ChinaTime(estimate.Value)
+                : !estimateOnly && latest.HasValue && latest.Value > scheduled ? ItamiSources.ChinaTime(latest.Value) : (DateTimeOffset?)null;
             var result = ItamiSources.Make(numbers[0], codes == null ? null : Value(codes.GetValue(0), "Airline"),
                 ItamiSources.ChinaTime(scheduled), Value(row, "Destination"),
-                Value(row, "EnglishDestination"), revised, Value(row, "Status"), Value(row, "EnglishStatus"), Value(row, "Gate"));
+                Value(row, "EnglishDestination"), revised, estimateOnly ? "" : Value(row, "Status"),
+                estimateOnly ? "" : Value(row, "EnglishStatus"), Value(row, "Gate"), confirmedRevision: estimateOnly);
             result.Terminal = terminal;
             result.International = (bool?)AirportModule.Get(row, "International") ?? (terminal == "T1" ? (bool?)true : null);
             result.SharedNumbers = numbers.Skip(1).ToArray();
@@ -199,6 +204,15 @@ namespace ChnDepartures
             var shares = ItamiSources.Codeshares(row);
             string status = row.Revised == "欠航" ? "取消" : row.Remarks;
             string statusEnglish = row.Revised == "欠航" ? "Cancelled" : row.RemarksEnglish;
+            // Capital displays combine the estimate and status in one column.
+            bool capitalEstimate = row.Original != null &&
+                (type.Namespace == "PekDepartures" || type.Namespace == "PekT2Departures") &&
+                IntegratedFeeds.Value(row.Original, "StatusKey") == "estimated";
+            if (capitalEstimate)
+            {
+                status = IntegratedFeeds.Value(row.Original, "Status");
+                statusEnglish = IntegratedFeeds.Value(row.Original, "EnglishStatus");
+            }
             if (row.Original != null && row.Original.GetType() == type)
                 foreach (var field in type.GetFields()) field.SetValue(flight, field.GetValue(row.Original));
             AirportModule.Set(flight, "International", international ?? row.International ?? false);
@@ -218,7 +232,7 @@ namespace ChnDepartures
             AirportModule.Set(flight, "EstimatedTime", row.Estimate.HasValue ? source.LocalTime(row.Estimate.Value).ToString("HH:mm", CultureInfo.InvariantCulture) : "");
             AirportModule.Set(flight, "BoardingTime", row.CanFlight != null ? row.CanFlight.BoardingTime :
                 row.XmnFlight != null ? XmnFlight.FormatTime(row.XmnFlight.Boarding) : row.BoardingTime ?? "");
-            AirportModule.Set(flight, "StatusKey", DestinationLanguages.StatusKey(status));
+            AirportModule.Set(flight, "StatusKey", capitalEstimate ? "estimated" : DestinationLanguages.StatusKey(status));
             if (row.Original == null || row.Original.GetType() != type)
                 AirportModule.Set(flight, "DelayReason", "");
             var numbers = new[] { row.Number }.Concat(shares).ToArray();

@@ -34,7 +34,7 @@ namespace ChnDepartures
             MinimumSize = new Size(720, 480);
             Rectangle area = Screen.PrimaryScreen.WorkingArea;
             Size = new Size(Math.Min(1680, area.Width), Math.Min(980, area.Height));
-            Text = "机场出发航班显示屏 · 整合版";
+            Text = "Airport-Departures";
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             KeyPreview = true;
             BackColor = Color.Black;

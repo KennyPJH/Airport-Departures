@@ -1,4 +1,4 @@
-整合版开发说明
+Airport-Departures 开发说明
 
 固定输出：outputs/airport-departures/Airport-Departures.exe。
 编译：powershell.exe -NoProfile -ExecutionPolicy Bypass -File build-all.ps1

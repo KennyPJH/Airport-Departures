@@ -87,6 +87,8 @@ namespace PkxDepartures
             }
             page = Math.Min(firstLine / PageSize, PageCount - 1);
         }
+        protected override int PageSeconds { get { return 15; } }
+
         protected override int PageCount { get { return (HanedaPanelCount + PanelCount - 1) / PanelCount; } }
 
         protected override void Reflow(Size size, int firstFlight)

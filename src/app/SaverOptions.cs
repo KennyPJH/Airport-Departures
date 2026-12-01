@@ -135,9 +135,9 @@ namespace ChnDepartures
             ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
             mode = Choice("模式", 0, new[] { "14 项轮播", "独立航显" });
-            style = Choice("UI 版式", 1, MainWindow.Styles.Select(item => item.Value));
-            airport = Choice("机场 / 数据源", 2, airports.Select(item => item.Label));
-            terminal = Choice("航站楼", 3, new string[0]);
+            airport = Choice("机场 / 数据源", 1, airports.Select(item => item.Label));
+            terminal = Choice("航站楼", 2, new string[0]);
+            style = Choice("UI 版式", 3, MainWindow.Styles.Select(item => item.Value));
             category = Choice("航班类别", 4, new string[0]);
             hours = Choice("时间窗", 5, DisplaySettings.HourOptions.Select(value => value + " 小时"));
             layout = Choice("屏幕布局", 6, new string[0]);

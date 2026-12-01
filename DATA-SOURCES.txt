@@ -7,25 +7,25 @@ https://www.hongkongairport.com/flightinfo-rest/rest/
 
 PEK T2/T3
 https://www.bcia.com.cn/bcia/flight/coloudflightlist
-入口：src/data/pek/AirportFeed.cs。T2、T3 共用实现，按航站楼筛选。请求参数和响应模型统一在 CapitalFlightApi.cs，按日缓存由 PekFlightTransport.cs 管理。独立 FIDS 的按时间窗读取入口为 BeijingFeed.Capital.cs。
+入口：src/data/pek/AirportFeed.cs。T2、T3 共用实现，按航站楼筛选。请求参数和响应模型统一在 CapitalFlightApi.cs，按日缓存由 PekFlightTransport.cs 管理。按时间窗读取的适配入口为 BeijingFeed.Capital.cs。
 按日期/时段读取并合并，分别筛选T2/T3出港记录，保留登机口与状态字段。
 机场字段到显示字段的映射：各目录 AirportFeed.cs。
 
 PKX
 https://wechat.bdia.com.cn/service/flt/getSecreenFlight
-入口：src/data/pkx/DaxingFlightApi.cs 统一请求、分页和响应模型。FlightData.cs 和 BeijingFeed.Daxing.cs 分别将结果映射到原版和独立 FIDS 航班模型。
+入口：src/data/pkx/DaxingFlightApi.cs 统一请求、分页和响应模型。FlightData.cs 和 BeijingFeed.Daxing.cs 分别将结果映射到大兴模块与共用航班模型。
 请求参数、分页大小、日期合并、目的地、共享代码、登机口、状态及延误原因解析均包含在源码内。
 
 CAN T2/T3
 https://api.baiyunairport.top/flight-info/queryDisplayScreen
 前端来源：https://mobile.baiyunairport.com/
-入口：src/data/can/FlightData.cs。T2、T3 和独立 FIDS 共用分页、字段解析与目的地补全，terminal 决定读取范围。
+入口：src/data/can/FlightData.cs。T2、T3 共用分页、字段解析与目的地补全，terminal 决定读取范围。
 在线新目的地补充：https://query.wikidata.org/sparql
 入口：DestinationResolver.cs。本地名称和多语言字典也随包包含。
 
 XMN
 https://www.xiamenairport.com.cn/hbxx/hbxx.aspx
-唯一入口：src/data/xmn/XmnFeed.cs。主程序与屏保轮播共用厦门 FIDS 版式。
+唯一入口：src/data/xmn/XmnFeed.cs。主程序与屏保轮播共用厦门高崎版式。
 读取官网HTML并解析，按T3国内、T3国际/港澳台、T4国内分组。
 
 FRA

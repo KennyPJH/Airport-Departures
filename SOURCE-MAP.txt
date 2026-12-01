@@ -1,30 +1,30 @@
 界面与数据代码索引
 
-整合版
+主程序与屏保
 AirportCatalog.cs：机场、航站楼和航班类型目录、默认入口、统一机场名称。
-AirportModule.cs：从运行目录加载机场 DLL，适配原独立窗口。
+AirportModule.cs：从运行目录加载机场 DLL，将模块窗口嵌入主窗口。
 FidsModuleLoader.cs：解析厦门、法兰克福 T1、伊丹、羽田及 Fids.Core 的程序集引用。
 MainWindow.cs、UnifiedFooter.cs：统一窗口、底栏、选项、快捷键、显示屏数和全屏。
 IntegratedWindow.cs、IntegratedFeeds.cs：统一版式、机场与航站楼选择，连接各机场数据。
-FidsDisplay.cs：将 FIDS 版式及其右键菜单命令接入统一窗口。
+FidsDisplay.cs：将厦门、法兰克福、伊丹与羽田版式及其菜单命令接入主窗口。
 ChnScreenSaver.cs、SaverOptions.cs、SaverProfiles.cs：14 项轮播与按显示器配置的独立航显。
 AirlineLogoCatalog.cs、AirlineLogoChecks.cs：共享圆徽章、方标和伊丹标牌的图鉴与回归检查。
 DisplayFonts.cs：底栏字体的运行时加载。
-ChnChecks.cs、IntegratedChecks.cs、ChnSaverChecks.cs：原版模块、统一窗口与屏保行为检查。
+ChnChecks.cs、IntegratedChecks.cs、ChnSaverChecks.cs：模块界面、主窗口与屏保行为检查。
 build-all.ps1：构建主程序、屏保及外部机场模块，整理共享运行资源。
 
-src/ui 按版式分目录，原版模块的 Program.cs 和 build.ps1 随对应版式放置。src/data 按机场 IATA 代码分目录，白云和首都各自合并数据源实现，以航站楼区分查询或筛选范围。
+src/ui 按版式分目录，各模块的 Program.cs 和 build.ps1 随对应版式放置。src/data 按机场 IATA 代码分目录，白云和首都各自合并数据源实现，以航站楼区分查询或筛选范围。
 HKG：BoardView.cs为完整界面；FlightData.cs为HTTP读取、字段解析和分页。
 PEK T2/T3：界面分别在 pek-t2-departures 和 pek-t3-departures，BoardView*.cs、TextLayout.cs为布局与动画；AirportFeed.cs和FlightData.cs为解析；src/data/pek/PekFlightTransport.cs为共用 HTTP 读取及逐日缓存。
 PKX：BoardView.cs、BoardView.Hd.cs、BoardView.Saver.cs为界面、时钟和缓存动画；FlightData.cs为读取和数据模型。
 CAN T2/T3：BoardView*.cs为界面动画；BoardPages.cs为分页；FlightData.cs为数据请求解析；DestinationResolver.cs为新目的地的在线解析；AirlineAlliances.cs为联盟显示规则。
 XMN：XmnBoard*.cs 为横屏、竖屏和分页；XmnFeed.cs为官网抓取解析和航站楼筛选；航司圆徽取自共享 AirlineLogos.cs。
-其他 UI 目录：xmn-departures（厦门 FIDS，主程序与屏保共用）、fra-departures（法兰克福 T1）、itm-departures（伊丹）、hnd-departures（羽田）和 can-fids（旧 FIDS 白云版式）。
-src/ui/shared：共用窗口宿主及独立 FIDS 构建所用的图标和清单。
-src/data/shared：跨机场数据源选择、共用航班模型，以及独立 FIDS 使用的通用 HTTP 重试逻辑。
+其他 UI 目录：xmn-departures（厦门高崎，主程序与屏保共用）、fra-departures（法兰克福 T1）、itm-departures（伊丹）、hnd-departures（羽田）和 can-fids（独立调试用的白云版式）。
+src/ui/shared：共用窗口宿主、图标和清单。
+src/data/shared：跨机场数据源选择、共用航班模型，以及通用 HTTP 重试逻辑。
 src/shared：共享 Logo 渲染、字体、语言、显示设置和运行时资源索引。
-tools/build/compiler-inputs.ps1：按宿主、共有代码和版式划分的编译输入清单。tools/build/build-fids-module.ps1 构建各 FIDS DLL 及其资源索引。
-tools/legacy-fids：旧版 FIDS 独立构建及诊断入口。
+tools/build/compiler-inputs.ps1：按宿主、共有代码和版式划分的编译输入清单。tools/build/build-fids-module.ps1 构建共用库和厦门、法兰克福、伊丹、羽田模块及其资源索引。
+tools/legacy-fids：独立构建及诊断脚本。
 
 资源与依赖
 assets/fonts：字体文件。

@@ -37,6 +37,7 @@ namespace PekDepartures
         public string NativeDestination;
         public string Locale;
         public string StatusKey;
+        public DateTime? EstimatedAt;
         public string EstimatedTime;
         public string Gate;
         public string Status;

@@ -3,8 +3,8 @@ using System.Windows.Forms;
 using System.Runtime.CompilerServices;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyTitle("Airport-Departures · 整合版")]
-[assembly: System.Reflection.AssemblyDescription("Integrated airport departure displays for China")]
+[assembly: System.Reflection.AssemblyTitle("Airport-Departures")]
+[assembly: System.Reflection.AssemblyDescription("Airport departure displays and Windows screen saver")]
 [assembly: System.Reflection.AssemblyVersion("1.2.1.0")]
 
 namespace ChnDepartures

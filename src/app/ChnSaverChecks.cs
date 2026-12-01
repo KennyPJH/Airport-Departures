@@ -184,6 +184,9 @@ namespace ChnDepartures
                     Func<SaverOptionPanel, string, ComboBox> choice = (panel, name) =>
                         panel.Controls.OfType<ComboBox>().Single(item => item.AccessibleName == name);
                     Check(rotation.Profile() == null && !choice(rotation, "UI 版式").Enabled, "Default options stay in rotation");
+                    Check(new[] { "机场 / 数据源", "航站楼", "UI 版式" }
+                        .Select(name => custom.GetRow(choice(custom, name))).SequenceEqual(new[] { 1, 2, 3 }),
+                        "Saver settings list airport and terminal before style");
                     Check((string)choice(custom, "时间窗").SelectedItem == "24 小时", "Restores the 24-hour choice");
                     Check((string)choice(custom, "航班类别").SelectedItem == "国际 / 港澳台", "Restores the selected flight category");
                     Check(choice(custom, "机场 / 数据源").Items.Cast<string>().All(item => !item.Contains("演示")) &&
@@ -279,6 +282,18 @@ namespace ChnDepartures
                         first.DrawToBitmap(preview, new Rectangle(Point.Empty, preview.Size));
                         preview.Save(Path.Combine(output, "saver-custom-fra-xmn.png"));
                     }
+                    var fraBoard = (FraBoard)fra;
+                    fraBoard.LoadDemo();
+                    Check(fraBoard.CanTurn, "FRA saver sample has multiple pages");
+                    int page = (int)AirportModule.Get(fraBoard, "page");
+                    AirportModule.Set(fraBoard, "nextPage", DateTimeOffset.MinValue);
+                    for (int retry = 0; retry < 30 && (int)AirportModule.Get(fraBoard, "page") == page; retry++)
+                        await Task.Delay(100);
+                    Check((int)AirportModule.Get(fraBoard, "page") != page &&
+                        ((List<int>)AirportModule.Get(fraBoard, "movingCells")).Count > 0,
+                        "Independent FRA saver advances automatically with mechanical flips");
+                    double dwell = ((DateTimeOffset)AirportModule.Get(fraBoard, "nextPage") - DateTimeOffset.UtcNow).TotalSeconds;
+                    Check(dwell > 27 && dwell <= 30, "Independent FRA saver uses the 30-second pagination interval");
                     connected = new[] { landscape, portrait };
                     session.FitScreens();
                     Check(AirportModule.Get(session, "source") == null && surfaces.Count == 2 && !first.IsDisposed, "All-custom setup stops the unused rotation");

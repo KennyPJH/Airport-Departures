@@ -44,12 +44,12 @@ namespace ChnDepartures
 
         internal void AddIntegratedSelectors(Font menuFont)
         {
-            Items.Insert(Items.IndexOf(Airports), Styles);
             int next = Items.IndexOf(Flights) + 1;
-            Items.Insert(next, Categories);
-            Items.Insert(next + 1, TimeWindow);
-            Items.Insert(next + 2, Layouts);
-            foreach (var selector in new[] { Styles, Airports, Flights, Categories, TimeWindow, Layouts })
+            Items.Insert(next, Styles);
+            Items.Insert(next + 1, Categories);
+            Items.Insert(next + 2, TimeWindow);
+            Items.Insert(next + 3, Layouts);
+            foreach (var selector in new[] { Airports, Flights, Styles, Categories, TimeWindow, Layouts })
             {
                 selector.DropDownDirection = ToolStripDropDownDirection.AboveLeft;
                 selector.DropDown.Font = menuFont;

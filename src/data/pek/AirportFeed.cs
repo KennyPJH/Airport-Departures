@@ -265,6 +265,7 @@ namespace PekDepartures
                     International = first.flight_line != "D" || new[]{"HKG","MFM","TPE","TSA","KHH"}.Contains(first.arr_airport),
                     Destination = destination, EnglishDestination = englishDestination, Gate = gate,
                     NativeDestination = nativeDestination, Locale = city.Locale, StatusKey = statusKey,
+                    EstimatedAt = estimated,
                     EstimatedTime = estimated.HasValue ? estimated.Value.ToString("HH:mm", CultureInfo.InvariantCulture) : "",
                     Distance = GateDistances.For(gate), Status = status, EnglishStatus = english,
                     DelayReason = ""

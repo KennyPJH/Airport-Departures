@@ -446,8 +446,8 @@ namespace PkxDepartures
 
         private void PauseVisible()
         {
-            if (showFra) return;
-            if (showItami) itami.TogglePause();
+            if (showFra) fra.TogglePause();
+            else if (showItami) itami.TogglePause();
             else if (showXmn) xmn.TogglePause();
             else TogglePause();
             UpdateFooter();
@@ -762,7 +762,7 @@ namespace PkxDepartures
             languageItem.Visible = !showFra && (!showItami || ShowHaneda);
             if (ShowHaneda) languageItem.Text = "切换语言";
             previousItem.Visible = nextItem.Visible = !showFra || !TopLevel || fra.CanTurn;
-            pauseItem.Visible = !showFra;
+            pauseItem.Visible = true;
             xmnFilterItem.Visible = showXmn && settings.Source.Code == "XMN";
             domesticItem.Visible = internationalItem.Visible = bothItem.Visible = !showXmn && !showFra && !showItami && NativeCan;
             if (showItami)
@@ -792,6 +792,7 @@ namespace PkxDepartures
                 clock.Text = SourceNow.ToString("HH:mm") + " " + settings.Source.Code;
                 refreshItem.Enabled = true;
                 previousItem.Enabled = nextItem.Enabled = fra.CanTurn;
+                pauseItem.Checked = fra.Paused;
                 pinItem.Checked = TopMost;
                 fullScreenItem.Checked = fullScreen;
                 return;

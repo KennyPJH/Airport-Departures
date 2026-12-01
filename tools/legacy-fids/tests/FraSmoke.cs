@@ -389,7 +389,27 @@ namespace PkxDepartures
                 board.SelectPanels(1);
                 board.Turn(1);
                 Require(Read<int>(board, "page") == 1, "Single-panel pagination failed.");
-                Require(Read<char[]>(board, "current").SequenceEqual(Read<char[]>(board, "target")), "Manual paging started an animation.");
+                Require(Read<List<int>>(board, "movingCells").Count > 0, "Manual paging did not animate.");
+                double dwell = (Read<DateTimeOffset>(board, "nextPage") - DateTimeOffset.UtcNow).TotalSeconds;
+                Require(dwell > 29 && dwell <= 30, "FRA pages should hold for thirty seconds.");
+                Settle(board);
+                var nextPage = typeof(FraBoard).GetField("nextPage", BindingFlags.Instance | BindingFlags.NonPublic);
+                board.TogglePause();
+                nextPage.SetValue(board, DateTimeOffset.MinValue);
+                Complete(board.TickAsync());
+                Require(Read<int>(board, "page") == 1, "Paused FRA board turned automatically.");
+                board.TogglePause();
+                Complete(board.TickAsync());
+                Require(Read<int>(board, "page") == 1, "Resuming must hold the current page before turning.");
+                nextPage.SetValue(board, DateTimeOffset.MinValue);
+                Complete(board.TickAsync());
+                Require(Read<int>(board, "page") == 2 && Read<List<int>>(board, "movingCells").Count > 0,
+                    "Automatic FRA paging did not animate.");
+                Settle(board);
+                board.Turn(-1);
+                Require(Read<int>(board, "page") == 1 && Read<List<int>>(board, "movingCells").Count > 0,
+                    "Turning backward must also animate.");
+                Settle(board);
                 board.SelectPanels(3);
                 Require(Read<int>(board, "page") == 0 && board.CanTurn, "Three panels lost the last departures.");
                 board.SelectPanels(4);

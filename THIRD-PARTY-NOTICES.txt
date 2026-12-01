@@ -6,12 +6,12 @@
 厦门模块来自合作开发者的 CHENJIAQI_FIDS-Desktop 项目并经修改。
 已有上游MIT文本保留在 licenses/XMN-Upstream-MIT.txt。
 原CAN T2源码交付包中的已有MIT文本保留在 licenses/CAN-T2-Upstream-MIT.txt。
-这些文本用于保留原有许可及署名，不表示本整合包全部采用MIT。
+这些文本用于保留原有许可及署名，不表示本源码包全部采用MIT。
 
 2. 字体
 为完整还原现有UI，本包保留了当前模块使用的原始压缩字体资源，包括思源黑体、Roboto、HarmonyOS字体、Helvetica Neue及Windows字体。
 思源黑体和Roboto的已有OFL许可文本保留在 licenses。
-法兰克福 T1 使用 Univers LT Std 57 Condensed（UniversLTStd-Cn.otf）。字体内署名为 Adobe Systems Incorporated 和 Heidelberger Druckmaschinen AG，整合版通过 resources/FRA_T1.tsv 从运行目录的 assets/fonts 加载。公开再分发授权尚未核实。
+法兰克福 T1 使用 Univers LT Std 57 Condensed（UniversLTStd-Cn.otf）。字体内署名为 Adobe Systems Incorporated 和 Heidelberger Druckmaschinen AG，程序通过 resources/FRA_T1.tsv 从运行目录的 assets/fonts 加载。公开再分发授权尚未核实。
 其他字体仍受其各自字体许可约束，本项目不重新授权字体；本包未确认所有字体独立公开再分发的授权。
 若准备公开发布，应按持有的授权处理对应字体，或替换成允许再分发、嵌入的字体，并修改 DisplayFonts.cs 及编译脚本。
 

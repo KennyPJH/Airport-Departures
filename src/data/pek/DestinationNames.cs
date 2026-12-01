@@ -22,12 +22,19 @@ namespace PekDepartures
     {
         private static readonly Dictionary<string, DestinationName> Names = Load();
         private static readonly Dictionary<string, Dictionary<string, string>> Statuses = LoadStatuses();
-        private static readonly Dictionary<string, DestinationName> DisplayOverrides =
-            new Dictionary<string, DestinationName>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, DestinationName> DisplayOverrides = LoadDisplayOverrides();
+
+        private static Dictionary<string, DestinationName> LoadDisplayOverrides()
+        {
+            var overrides = new Dictionary<string, DestinationName>(StringComparer.OrdinalIgnoreCase);
+            foreach (var code in new[] { "SIN", "KHI" })
             {
-                { Names["SIN"].English, Names["SIN"] },
-                { Names["KHI"].English, Names["KHI"] }
-            };
+                DestinationName name;
+                if (Names.TryGetValue(code, out name) && !string.IsNullOrEmpty(name.English))
+                    overrides[name.English] = name;
+            }
+            return overrides;
+        }
 
         private static Dictionary<string, DestinationName> Load()
         {
