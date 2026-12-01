@@ -38,15 +38,30 @@ namespace ChnDepartures
             string itami = testing ? "ITM-demo" : "ITM";
             Airports = new[]
             {
-                new FeedAirport("PEK", "北京 · 首都机场", Entry("T3", Native("PEK_T3", "PEK", "T3")), Entry("T2", Native("PEK_T2", "PEK", "T2"))),
+                WithAllTerminals("PEK", "北京 · 首都机场", Entry("T3", Native("PEK_T3", "PEK", "T3")), Entry("T2", Native("PEK_T2", "PEK", "T2"))),
                 new FeedAirport("PKX", "北京 · 大兴机场", Entry("全部", Native("PKX", "PKX", ""))),
-                new FeedAirport("CAN", "广州 · 白云机场", Terminal("T2", "CAN"), Entry("T3", Native("CAN_T3", "CAN", "T3"))),
+                WithAllTerminals("CAN", "广州 · 白云机场", Terminal("T2", "CAN"), Entry("T3", Native("CAN_T3", "CAN", "T3"))),
                 new FeedAirport("XMN", "厦门 · 高崎机场", Terminal("全部", xiamen), Terminal("T3", xiamen), Terminal("T4", xiamen)),
-                new FeedAirport("HKG", "香港 · 赤鱲角機場", Entry("T1", Native("HKG", "HKG", "T1"))),
+                WithAllTerminals("HKG", "香港 · 赤鱲角機場", Entry("T1", Native("HKG", "HKG", "T1"))),
                 new FeedAirport("FRA", "法兰克福 · FRA", Terminal("全部", "FRA"), Terminal("T1", "FRA T1"), Terminal("T3", "FRA T3")),
-                new FeedAirport("HND", "东京 · 羽田机场", Terminal("全部", "HND-all")),
+                new FeedAirport("HND", "东京 · 羽田机场", Terminal("全部", "HND-all"), Terminal("T1", "HND-all"),
+                    Terminal("T2", "HND-all"), Terminal("T3", "HND-all")),
                 new FeedAirport("ITM", "大阪 · 伊丹机场", Terminal("全部", itami))
             };
+        }
+
+        internal static FeedAirport WithAllTerminals(string id, string label, params KeyValuePair<string, FlapSource>[] terminals)
+        {
+            var sources = terminals.Select(item => item.Value).ToArray();
+            var all = sources[0];
+            if (sources.Length > 1)
+                all = new FlapSource(label, id, all.Zone.Id, async (hours, token) =>
+                {
+                    var rows = await Task.WhenAll(sources.Select(source => source.Read(hours, token))).ConfigureAwait(false);
+                    return rows.SelectMany(list => list).GroupBy(row => new { row.Time, row.Number })
+                        .Select(group => group.First()).OrderBy(row => row.Time).ToList();
+                });
+            return new FeedAirport(id, label, new[] { Entry("全部", all) }.Concat(terminals).ToArray());
         }
 
         private KeyValuePair<string, FlapSource> Terminal(string terminal, string id)
@@ -88,11 +103,14 @@ namespace ChnDepartures
             return new FlapSource(code, code, "China Standard Time", async (hours, token) =>
             {
                 IDisposable feed;
-                if (!native.TryGetValue(module, out feed))
+                lock (native)
                 {
-                    Type type = AirportModule.AssemblyFor(module).GetTypes().Single(candidate => candidate.Name == "AirportFeed");
-                    feed = (IDisposable)Activator.CreateInstance(type, true);
-                    native.Add(module, feed);
+                    if (!native.TryGetValue(module, out feed))
+                    {
+                        Type type = AirportModule.AssemblyFor(module).GetTypes().Single(candidate => candidate.Name == "AirportFeed");
+                        feed = (IDisposable)Activator.CreateInstance(type, true);
+                        native.Add(module, feed);
+                    }
                 }
                 var read = module == "PKX" ?
                     (Task)AirportModule.Call(feed, "ReadForWindowAsync", hours, token) :
@@ -132,7 +150,7 @@ namespace ChnDepartures
         public void Dispose()
         {
             Fids.Dispose();
-            foreach (var feed in native.Values) feed.Dispose();
+            lock (native) foreach (var feed in native.Values) feed.Dispose();
         }
     }
 
@@ -140,9 +158,11 @@ namespace ChnDepartures
     {
         private const BindingFlags Fields = BindingFlags.Instance | BindingFlags.NonPublic;
 
-        internal static void Bind(AirportModule module, FlapSource source, int hours, bool rendererInternational)
+        internal static void Bind(AirportModule module, FlapSource source, int hours, bool? rendererInternational)
         {
             object target = module.Id == "XMN" ? (object)module.Board : module.Window;
+            AirportModule.Set(target, "integratedAllFlights", !rendererInternational.HasValue);
+            AirportModule.Set(module.Board, "integratedAllFlights", !rendererInternational.HasValue);
             var read = target.GetType().GetField("integratedRead", Fields);
             Type resultType = read.FieldType.GetGenericArguments()[1].GetGenericArguments()[0];
             DateTime? sampleTime = null;
@@ -154,7 +174,7 @@ namespace ChnDepartures
         }
 
         private static Func<CancellationToken, Task<T>> Reader<T>(FlapSource source, int hours,
-            bool rendererInternational, Func<DateTime> clock, Action<DateTime> setSampleTime)
+            bool? rendererInternational, Func<DateTime> clock, Action<DateTime> setSampleTime)
         {
             return async token =>
             {
@@ -177,7 +197,7 @@ namespace ChnDepartures
             };
         }
 
-        private static object ConvertRow(FlapDeparture row, Type type, FlapSource source, bool international, bool xmn)
+        private static object ConvertRow(FlapDeparture row, Type type, FlapSource source, bool? international, bool xmn)
         {
             DateTime scheduled = source.LocalTime(row.Time).DateTime;
             var flight = Activator.CreateInstance(type, true);
@@ -186,7 +206,7 @@ namespace ChnDepartures
             string statusEnglish = row.Revised == "欠航" ? "Cancelled" : row.RemarksEnglish;
             if (row.Original != null && row.Original.GetType() == type)
                 foreach (var field in type.GetFields()) field.SetValue(flight, field.GetValue(row.Original));
-            AirportModule.Set(flight, "International", xmn ? row.International : (bool?)international);
+            AirportModule.Set(flight, "International", xmn ? row.International : (bool?)(international ?? row.International ?? false));
             AirportModule.Set(flight, "Destination", row.XmnFlight != null && xmn ? row.XmnFlight.Destination : row.Destination);
             AirportModule.Set(flight, "EnglishDestination", string.IsNullOrEmpty(row.English) ? row.Destination : row.English);
             // PEK T3's own feed already supplies the third-language name and locale.

@@ -2,12 +2,12 @@ using System;
 
 namespace PkxDepartures
 {
-    internal enum DisplayStyle { Xiamen, Guangzhou, Frankfurt, Itami }
+    internal enum DisplayStyle { Xiamen, Guangzhou, Frankfurt, Itami, Haneda }
     internal enum DisplayLayout { Automatic, Single, Across, Stacked, Portrait, ThreeAcross, FourAcross }
 
     internal sealed class DisplaySettings
     {
-        internal static readonly string[] StyleLabels = { "厦门样式", "广州 T2 样式", "法兰克福·FRA T1", "伊丹机械翻页" };
+        internal static readonly string[] StyleLabels = { "厦门样式", "广州 T2 样式", "法兰克福·FRA T1", "伊丹机械翻页", "东京羽田" };
         internal static readonly string[] LayoutLabels = { "自动", "单屏横向", "双屏并排", "双屏叠放", "单屏竖向", "三屏并排", "四屏并排" };
         internal static readonly int[] HourOptions = { 1, 2, 3, 4, 6, 8, 24 };
 
@@ -31,6 +31,7 @@ namespace PkxDepartures
                 case DisplayStyle.Xiamen: return "XMN";
                 case DisplayStyle.Guangzhou: return "CAN";
                 case DisplayStyle.Frankfurt: return "FRA T1";
+                case DisplayStyle.Haneda: return "HND-international";
                 case DisplayStyle.Itami: return "ITM";
                 default: throw new ArgumentOutOfRangeException("style");
             }

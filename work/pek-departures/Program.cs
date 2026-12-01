@@ -146,17 +146,20 @@ namespace PekDepartures
 #if PEK_RENDER
                 saverAnimation.Start();
 #endif
-                var cached = await Task.Run(() =>
+                if (integratedRead == null)
                 {
-                    List<Departure> rows;
-                    DateTimeOffset fetched;
-                    return feed.TryLoadCached(out rows, out fetched) ? Tuple.Create(rows, fetched) : null;
-                });
-                if (stop) return;
-                if (cached != null)
-                {
-                    departures = cached.Item1; lastSuccess = cached.Item2; refreshFailed = true;
-                    UpdatePages(); RenderBoard();
+                    var cached = await Task.Run(() =>
+                    {
+                        List<Departure> rows;
+                        DateTimeOffset fetched;
+                        return feed.TryLoadCached(out rows, out fetched) ? Tuple.Create(rows, fetched) : null;
+                    });
+                    if (stop) return;
+                    if (cached != null)
+                    {
+                        departures = cached.Item1; lastSuccess = cached.Item2; refreshFailed = true;
+                        UpdatePages(); RenderBoard();
+                    }
                 }
                 timer.Start();
                 await RefreshAsync();
@@ -238,7 +241,7 @@ namespace PekDepartures
         {
             RemoveExpiredDepartures();
             List<Departure> supplement;
-            if (feed.TryGetSupplement(out supplement))
+            if (integratedRead == null && feed.TryGetSupplement(out supplement))
             {
                 departures = supplement; UpdatePages();
                 RenderBoard();
@@ -261,6 +264,7 @@ namespace PekDepartures
                 await RefreshAsync();
         }
 
+        private bool integratedAllFlights = false;
         private Func<DateTime> integratedClock = null;
         private Func<CancellationToken, Task<List<Departure>>> integratedRead = null;
         private DateTime SourceTime() { return integratedClock == null ? AirportFeed.BeijingTime() : integratedClock(); }
@@ -314,18 +318,23 @@ namespace PekDepartures
         {
             DateTime now = SourceTime();
 #if PEK_HD
-            domesticPages = DepartureBoard.Pages(departures, now, Math.Max(1, DomesticPanels), false,
+            domesticPages = DepartureBoard.Pages(departures, now, Math.Max(1, DomesticPanels),
+                integratedAllFlights ? (bool?)null : false,
                 BoardView.HdRowsPerPanel, traffic != Traffic.International ? (int?)BoardView.HdClockRows : null);
             internationalPages = DepartureBoard.Pages(departures, now, Math.Max(1, InternationalPanels), true,
                 BoardView.HdRowsPerPanel, traffic == Traffic.International ? (int?)BoardView.HdClockRows : null);
 #else
-            domesticPages = DepartureBoard.Pages(departures, now, Math.Max(1, DomesticPanels), false);
+            domesticPages = DepartureBoard.Pages(departures, now, Math.Max(1, DomesticPanels),
+                integratedAllFlights ? (bool?)null : false);
             internationalPages = DepartureBoard.Pages(departures, now, Math.Max(1, InternationalPanels), true);
 #endif
-            int domesticLimit = 6;
-            int internationalLimit = traffic == Traffic.Both ? (domesticLimit + DomesticPanels - 1) / DomesticPanels : 6;
-            domesticPages = FixedPageWindow(domesticPages, domesticLimit);
-            internationalPages = FixedPageWindow(internationalPages, internationalLimit);
+            if (!integratedAllFlights)
+            {
+                int domesticLimit = 6;
+                int internationalLimit = traffic == Traffic.Both ? (domesticLimit + DomesticPanels - 1) / DomesticPanels : 6;
+                domesticPages = FixedPageWindow(domesticPages, domesticLimit);
+                internationalPages = FixedPageWindow(internationalPages, internationalLimit);
+            }
             domesticPage = Math.Min(domesticPage, PageGroups(domesticPages, DomesticPanels) - 1);
             internationalPage = Math.Min(internationalPage, PageGroups(internationalPages, InternationalPanels) - 1);
             if (traffic == Traffic.Both) internationalPage = domesticPage;

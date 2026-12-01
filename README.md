@@ -4,7 +4,9 @@
 
 **Airport-Departures** 是一款面向航空爱好者的 Windows 航班显示程序，参考不同机场的实际航显样式，将多个机场的界面和航班查询功能整合到同一个应用中。可以作为桌面窗口使用，也可以全屏展示，或用作自动轮播的 Windows 屏幕保护程序。
 
-**1.1** 合入 FIDS Desktop 的厦门高崎、法兰克福 T1 和大阪伊丹版式。统一窗口可分别选择 UI 版式、机场数据源、航站楼、航班类别、时间窗和屏幕布局。屏保保留原版 14 项轮播，并支持按显示器设置独立航显。
+**1.2.0** 新增东京羽田国际出发大屏。每屏显示 17 行，多个共享号另起行，英中与日韩双语轮换，执飞和共享航班各有独立短牌，航站楼、登机口和变更提示按实拍排版。[实拍比对与素材来源](docs/haneda-display.md)
+
+整合版包含 FIDS Desktop 的厦门高崎、法兰克福 T1 和大阪伊丹版式。统一窗口可分别选择 UI 版式、机场数据源、航站楼、航班类别、时间窗和屏幕布局。屏保保留原版 14 项轮播，并支持按显示器设置独立航显。
 
 > 本项目是个人开发的非官方应用，与所展示的机场及航空公司没有隶属关系。航班数据取自各模块现有的公开查询渠道；数据更新、字段完整性及可用性取决于上游服务。实际乘机请以机场和航空公司的信息为准。
 
@@ -18,10 +20,10 @@
 | 厦门高崎 XMN | T3 国内、T3 国际/港澳台、T4 国内 |
 | 香港 HKG | 离港航班 |
 | 法兰克福 FRA | 全部（含铁路联运）、T1、T3 |
-| 东京羽田 HND | 全部、国内、国际 |
+| 东京羽田 HND | 全部、T1、T2、T3，可选国内或国际 |
 | 大阪伊丹 ITM | 全部 |
 
-整合版提供 9 种 UI 版式。厦门高崎采用 FIDS 版式，广州白云 T2、T3 采用原版版式。法兰克福 T1 和伊丹是机械翻页版式。
+整合版提供 10 种 UI 版式。厦门高崎采用 FIDS 版式，广州白云 T2、T3 采用原版版式。法兰克福 T1 和伊丹是机械翻页版式。
 
 ## 主要功能
 
@@ -36,10 +38,10 @@
 
 ## 下载与运行
 
-1.1 的 Windows 包文件名为 `Airport-Departures-Windows-1.1.0.zip`。可使用 Windows 包或按下文从源码构建。
+1.2.0 的 Windows 包文件名为 `Airport-Departures-Windows-1.2.0.zip`。可使用 Windows 包或按下文从源码构建。
 
-1. 双击 `run.cmd` 启动整合版 EXE。
-2. 从底栏或右键菜单选择 UI 版式、机场数据源、航站楼、航班类别、时间窗和屏幕布局。切换版式会带入对应的默认机场和航站楼，之后可以单独改选。
+1. 双击 `run.cmd` 启动整合版 EXE。双击 `Haneda.cmd` 可直接进入羽田；也可选择「UI 版式 → 东京羽田」或用 `Airport-Departures.exe --haneda` 直接打开羽田国际出发。
+2. 从底栏或右键菜单选择 UI 版式、机场数据源、航站楼、航班类别、时间窗和屏幕布局。切换版式会带入对应的默认机场和航站楼，之后可以单独改选。航站楼和航班类别均可选「全部」。
 3. 使用 `F11` 或双击大屏进入全屏，按 `Esc` 退出全屏。
 
 桌面和独立屏保均可选「24 小时」，按当前时间向后滚动，跨午夜时显示数据源已公布的次日航班。
@@ -66,7 +68,7 @@
 
 - 双击 `preview-saver.cmd` 试运行，移动鼠标或按键退出。
 - 双击 `install-saver.cmd` 打开 Windows 屏保设置，选择屏保、设置等待时间并应用。
-- 点击 Windows 屏保设置中的「设置」，按显示器标签选择「原版 14 项轮播」或「独立航显」。独立航显可分别设置 UI 版式、机场数据源、航站楼、时间窗及屏幕布局。
+- 点击 Windows 屏保设置中的「设置」，从下拉框选择显示器，再选择「原版 14 项轮播」或「独立航显」。独立航显可分别设置 UI 版式、机场数据源、航站楼、航班类别、时间窗和屏幕布局。布局列表只显示所选 UI 支持的选项。
 - 安装后请保留文件所在目录，避免移动或删除已选中的 SCR。
 
 选择轮播的显示器同步按以下顺序循环：
@@ -101,13 +103,19 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 -Check
 
 ### 航司 Logo 图鉴
 
-在浏览器打开 [航司 Logo 图鉴](docs/airline-logo-catalog.html)，可按航司代码、名称、浦东客运范围和联盟筛选。厦门版式使用共享圆徽章。图鉴还提供共享方标，以及由伊丹版式实际绘制的专用矩形标牌。
+在浏览器打开 [航司 Logo 图鉴](docs/airline-logo-catalog.html)，可按航司代码、名称、机场客运和联盟筛选。机场客运包括浦东、香港、法兰克福、羽田、北京首都 T2／T3、大兴、广州白云 T2／T3 和厦门高崎。图鉴提供共享圆徽章、共享方标，并按大屏基准尺寸并排展示伊丹长标（176 × 38）和羽田短标（52 × 26）。
+
+2026 年 12 月 1 日核对法兰克福机场英、德文旅客航司名录，共 91 个条目。HiSky 和 easyJet 各匹配两个航班代码，图鉴按代码展示。名录也收录已公布开航日期的航司。[法兰克福机场官网](https://www.frankfurt-airport.com/en/flights-and-transfer/airlines-a-to-z.html) · [逐家核对表](docs/fra-airline-coverage.tsv)
 
 [Logo 清晰度检查](docs/airline-logo-quality.md)记录已修正的裁切、原图来源和仍受位图分辨率限制的条目。
 
 伊丹专用标牌沿用 FIDS Desktop 的 [原始成品](fids-desktop/src/can-t2-departures/itami-assets/plates/)，包括 HD 的通栏蓝黄底、7G 的黑底白标。新增标牌使用航司的完整标志或已发布字标，保留素材比例。修改时在 [素材来源表](fids-desktop/src/can-t2-departures/itami-assets/sources.tsv) 记录原图出处，运行 `draw_plates.py 航司代码` 更新成品。共享资源的目录和选取顺序见 [资源清单脚本](work/chn-departures/airline-resources.ps1)。
 
 [浦东客运核对表](docs/pvg-airline-coverage.tsv) 以 2026-11-30 上海机场官网的浦东 T1/T2 客运名录为主。TransNusa 有万鸦老至浦东的公开航线记录，独立标注。Parata Air 的浦东出发航班计划于 2026-12-22 起运营。该表按客运航司核对，季节班次与实际执行以航班时刻为准。[上海机场名录](https://www.shanghaiairport.com/airlines/) · [TransNusa 航线披露](https://www.hkexnews.hk/listedco/listconews/sehk/2025/0827/2025082700395.pdf) · [Parata Air 时刻](https://www.flightsfrom.com/PVG-YNY)
+
+[香港客运核对表](docs/hkg-airline-coverage.tsv) 记录 2026-12-01 香港机场官网客运名录的 95 个航司代码，每个代码均有圆徽、方标和伊丹横向标牌。实际执飞以航班时刻为准。[香港机场名录](https://www.hongkongairport.com/en/flights/airlines-information/airlines.page)
+
+[北京、广州、厦门客运核对表](docs/airport-airline-coverage.tsv) 按机场名录和公布的出港班表记录航司。一家航司可同时出现在多个航站楼。大兴采用 12 月 1–2 日出港样本，低频航线可能未出现在这两天。羽田沿用[羽田客运与共享号覆盖表](docs/haneda-display.md#标志与数据)，仅在共享栏出现的代码可单独筛选。
 
 [联盟核对表](docs/alliance-airline-coverage.tsv) 记录同日的 26 家星空联盟正式成员、18 家天合联盟正式成员和 16 个寰宇一家在运营品牌（Alaska 与 Hawaiian 分列）。另记录资料中已列出的合作伙伴、暂停和待加入状态。韩亚在核对日仍属星空联盟，计划自 2026-12-17 起退出。[星空联盟成员](https://www.aircanada.com/us/en/aco/home/book/routes-and-partners/star-alliance-and-other-airline-partners/star-alliance.html) · [天合联盟成员](https://www.flysas.com/gb-en/about-us/skyteam) · [寰宇一家成员](https://www.oneworld.com/members) · [韩亚退出公告](https://newsroom.lufthansagroup.com/en/asiana-airlines-to-exit-star-alliance/)
 

@@ -13,7 +13,53 @@ ARTWORK = HERE / "artwork"
 FONTS = Path(os.environ["WINDIR"]) / "Fonts"
 SIZE = (704, 152)
 INK = "#1a2c3c"
+AIRASIA_CODES = {"AK", "FD", "QZ", "Z2"}
+AIRASIA_RED = "#e22624"
 PLATE_BACKGROUNDS = {
+    "4O": "#212d60",
+    "4R": "white",
+    "4Y": "white",
+    "6K": "white",
+    "A2": "white",
+    "BT": "#bed62f",
+    "DE": "white",
+    "EC": "#ff6900",
+    "EI": "white",
+    "EN": "white",
+    "EW": "white",
+    "FB": "white",
+    "FH": "white",
+    "FI": "white",
+    "G9": "white",
+    "GQ": "white",
+    "H4": "white",
+    "H7": "white",
+    "HH": "#2a3869",
+    "KK": "white",
+    "NE": "white",
+    "NP": "white",
+    "S4": "white",
+    "SM": "white",
+    "T5": "white",
+    "TU": "white",
+    "U2": "#ff6900",
+    "U5": "white",
+    "UD": "white",
+    "VF": "#008fff",
+    "VL": "white",
+    "WB": "white",
+    "X3": "#c8ecfb",
+    "XC": "white",
+    "XQ": "white",
+    "A1": "#192b43",
+    "H1": "white",
+    "LY": "white",
+    "NQ": "white",
+    "NU": "white",
+    "PC": "white",
+    "TN": "#003865",
+    "W2": "white",
+    "XM": "white",
     "6E": "#28369c",
     "6J": "#c4d600",
     "7G": "#111111",
@@ -35,7 +81,6 @@ PLATE_BACKGROUNDS = {
     "DT": "#861727",
     "DV": "#284587",
     "EK": "#d91e25",
-    "FD": "#e92329",
     "FV": "#d0112b",
     "FW": "#d40f7d",
     "GT": "#01408f",
@@ -45,15 +90,18 @@ PLATE_BACKGROUNDS = {
     "JU": "#0e2040",
     "K6": "#0057a4",
     "KC": "#172349",
-    "KE": "#051766",
+    "KE": "#67bae7",
     "KL": "#0077ce",
     "KN": "#0e216d",
     "KU": "#1c2a5b",
     "LH": "#05164d",
+    "LJ": "#bdd601",
     "OD": "#9d1b45",
+    "PX": "#761642",
     "QF": "#e40000",
     "QR": "#662046",
     "QV": "#133c73",
+    "SG": "#c51b31",
     "SK": "#ffffff",
     "SL": "#dc2926",
     "SQ": "#232e63",
@@ -61,6 +109,7 @@ PLATE_BACKGROUNDS = {
     "TC": "#ffffff",
     "TG": "#3d196e",
     "TK": "#19171c",
+    "UA": "#1414d2",
     "UO": "#6328b8",
     "VN": "#005878",
     "WE": "#152344",
@@ -150,23 +199,41 @@ def airdo_plate(image):
     return canvas
 
 
-def clean_china_southern_wordmark(image):
-    # Keep the full-color tail emblem, including the white keyline around the
-    # flower. Remove the white matte from the bilingual wordmark to its right.
-    wordmark_left = 105
-    wordmark = image.crop((wordmark_left, 0, image.width, image.height))
-    ink = (5, 19, 64)
-    cleaned = Image.new("RGBA", wordmark.size)
-    cleaned.putdata([
-        (*ink, min(alpha, max(0, round((244 - green) * 255 / (244 - ink[1])))))
-        for _, green, _, alpha in wordmark.getdata()
-    ])
-    image.paste(cleaned, (wordmark_left, 0))
-    return image
+def china_southern_gate_plate(image):
+    tail_path = HERE.parents[1] / "shared-departures" / "airline-assets" / "cz-tail.png"
+    with Image.open(tail_path) as source:
+        tail = source.convert("RGBA")
+    # Preserve the relative sizes and spacing of the official signature.
+    split = 240
+    tail_left, tail_top, tail_right, tail_bottom = image.crop((0, 0, split, image.height)).getchannel("A").getbbox()
+    signature = Image.new("RGBA", image.size)
+    compose_art(signature, tail, (tail_left, tail_top, tail_right - tail_left, tail_bottom - tail_top))
+    signature.alpha_composite(reverse_to_white(image.crop((split, 0, image.width, image.height))), (split, 0))
+    signature = signature.crop(signature.getchannel("A").getbbox())
+
+    canvas = Image.new("RGBA", SIZE, "#001d55")
+    blue_height = SIZE[1] - 16
+    ImageDraw.Draw(canvas).rectangle((0, blue_height, SIZE[0] - 1, SIZE[1] - 1), fill="#be7830")
+    compose_art(canvas, signature, (36, 12, SIZE[0] - 72, blue_height - 24))
+    return canvas
 
 
 def draw_plate(primary, secondary, path):
     code = path.stem if path is not None else None
+    if code in AIRASIA_CODES:
+        with Image.open(ARTWORK / "FD.png") as source:
+            wordmark = source.convert("RGBA")
+        canvas = Image.new("RGBA", SIZE, AIRASIA_RED)
+        compose_art(canvas, wordmark, (36, 7, 632, 138))
+        return canvas
+    if path is not None:
+        variant = HERE / "color-variants" / path.name
+        if variant.is_file():
+            with Image.open(variant) as signature:
+                signature = signature.convert("RGBA")
+                canvas = Image.new("RGBA", SIZE, signature.getpixel((0, 0)))
+                compose_art(canvas, signature, (36, 7, 632, 138))
+                return canvas
     canvas = Image.new("RGBA", SIZE, PLATE_BACKGROUNDS.get(code, (0, 0, 0, 0)))
     if path is not None:
         with Image.open(path) as source:
@@ -176,23 +243,38 @@ def draw_plate(primary, secondary, path):
         if code == "HD":
             return airdo_plate(image)
         if code == "CZ":
-            image = clean_china_southern_wordmark(image)
+            return china_southern_gate_plate(image)
         if code == "FW":
             image = image.crop((0, 12, image.width, image.height - 12))
         if code == "SQ":
             image = singapore_reverse(image)
         if code in ("7G", "LH"):
             image = reverse_to_white(image)
+        if code == "KE":
+            wordmark = Image.new("RGBA", image.size, "#051766")
+            wordmark.putalpha(image.getchannel("A"))
+            image = wordmark
         if code == "BC":
             image = skymark_reverse(image)
         if code == "6J":
             image = solaseed_on_green(image)
         image = image.crop(image.getchannel("A").getbbox())
         box = (12, 7, 680, 138) if code == "MF" else (36, 7, 632, 138)
+        if code == "4O":
+            # Match the official banner: 118-pixel panels on a 152-pixel navy field.
+            box = (0, 15, SIZE[0], 118)
         if code == "QR":
             box = (36, 18, 632, 116)
         if code == "AS":
             box = (36, 16, 632, 120)
+        if code == "UA":
+            # The square globe determines the minimum clear space on all four sides.
+            with Image.open(HERE / "ua-reverse.png") as reverse:
+                image = reverse.convert("RGBA")
+            clear_space = image.height / 2
+            scale = min(SIZE[0] / (image.width + 2 * clear_space), SIZE[1] / (image.height + 2 * clear_space))
+            width, height = int(image.width * scale), int(image.height * scale)
+            box = ((SIZE[0] - width) // 2, (SIZE[1] - height) // 2, width, height)
         compose_art(canvas, image, box)
     elif secondary:
         text(canvas, primary, "msyhbd.ttc", 65, 53, 620)
@@ -226,6 +308,14 @@ def main():
     for code in codes:
         primary, secondary = labels[code]
         draw_plate(primary, secondary, originals.get(code)).save(OUTPUT / f"{code}.png", optimize=True)
+    if AIRASIA_CODES.intersection(codes):
+        # The shared square also supplies the artwork clipped to a circle at runtime.
+        with Image.open(ARTWORK / "FD.png") as source:
+            wordmark = source.convert("RGBA")
+        square = Image.new("RGBA", (256, 256), AIRASIA_RED)
+        compose_art(square, wordmark, (20, 20, 216, 216))
+        shared = HERE.parents[1] / "shared-departures" / "airline-assets" / "symbols"
+        square.save(shared / "AK.png", optimize=True)
     print(f"Wrote {len(codes)} Itami nameplates.")
 
 

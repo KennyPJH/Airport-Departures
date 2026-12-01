@@ -26,7 +26,7 @@ namespace ChnDepartures
         private bool switching, closing, wasUpdating, saverMode;
         private DateTime requestStarted;
 
-        internal MainWindow(bool testing = false, string initialSelection = "PEK-T3-D", bool integrated = false)
+        internal MainWindow(bool testing = false, string initialSelection = "PEK-T3-D", bool integrated = false, bool startHaneda = false)
         {
             this.testing = testing;
             AutoScaleMode = AutoScaleMode.Dpi;
@@ -41,7 +41,7 @@ namespace ChnDepartures
             Controls.Add(Display);
             Controls.Add(Footer);
             Footer.Options.DropDown = emptyMenu;
-            if (integrated) InitializeIntegrated();
+            if (integrated) InitializeIntegrated(startHaneda);
             else PopulateAirports(Footer.Airports.DropDownItems);
             pulse.Tick += (sender, args) => UpdateFooter();
             Shown += (sender, args) =>

@@ -74,7 +74,11 @@ foreach ($name in @('IntegratedWindow.cs','IntegratedFeeds.cs','FidsDisplay.cs',
 if($Check){
     foreach ($name in @('ChnChecks.cs','ChnSaverChecks.cs','IntegratedChecks.cs','AirlineLogoChecks.cs','AirlineLogoCatalog.cs')) { $arguments += (Join-Path $source $name) }
     $arguments += "/resource:$fids\src\can-t2-departures\itami-assets\labels.tsv,Chn.LogoCatalog.Labels"
+    $arguments += "/resource:$fids\src\can-t2-departures\haneda-assets\coverage.tsv,Chn.LogoCatalog.Haneda"
     $arguments += "/resource:$root\docs\pvg-airline-coverage.tsv,Chn.LogoCatalog.Pvg"
+    $arguments += "/resource:$root\docs\hkg-airline-coverage.tsv,Chn.LogoCatalog.Hkg"
+    $arguments += "/resource:$root\docs\fra-airline-coverage.tsv,Chn.LogoCatalog.Fra"
+    $arguments += "/resource:$root\docs\airport-airline-coverage.tsv,Chn.LogoCatalog.Airports"
     $arguments += "/resource:$root\docs\alliance-airline-coverage.tsv,Chn.LogoCatalog.Alliances"
 }
 $response = Join-Path $output ([guid]::NewGuid().ToString('N')+'.rsp')

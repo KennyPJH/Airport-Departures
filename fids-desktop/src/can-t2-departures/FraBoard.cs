@@ -43,7 +43,7 @@ namespace PkxDepartures
         private static readonly string[] German = { "Flug", "nach", "planmäßig", "erwartet", "Terminal", "Halle", "Schalter", "Flugsteig" };
         private static readonly string[] English = { "Flight", "to", "scheduled", "estimated", "Terminal", "Hall", "Counter", "Gate" };
         private static readonly int[] HeaderOffsets = { 0, 0, 0, -3, -10, -1, 0, -1 };
-        private static readonly int[] Widths = { FlightWidth, DestinationWidth, 4, 4, 1, 1, CounterBankWidth * 2, 3 };
+        private static readonly int[] Widths = { FlightWidth, DestinationWidth, 4, 4, 1, 1, CounterBankWidth * 2, 4 };
         private static readonly float[] Columns = BuildColumns();
         private static readonly Regex FlightParts = new Regex(@"^([A-Z]{3}|[A-Z0-9]{2})([0-9]{1,4})([A-Z]?)$");
         private static readonly Regex CounterRange = new Regex(@"^([0-9]{1,3})(?: *- *([0-9]{1,3}))?$");

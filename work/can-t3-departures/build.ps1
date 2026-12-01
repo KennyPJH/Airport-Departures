@@ -71,10 +71,7 @@ $resources = @("/resource:$source\destinations.tsv,Can.Destinations","/resource:
 foreach ($family in @('SourceHanCNMedium', 'HelveticaNeue')) {
     $resources += "/resource:$source\fonts\$family.gz,Pkx.Font.$family.gz"
 }
-$resources += @(Get-ChildItem -LiteralPath "$source\logos" -Filter '*.png' | ForEach-Object {
-    "/resource:$($_.FullName),Pkx.Logo.$($_.Name)"
-})
-$resources += @(Get-ChildItem -LiteralPath "$source\symbols" -Filter '*.png' | ForEach-Object { "/resource:$($_.FullName),Can.Symbol.$($_.Name)" })
+$resources += @(& (Join-Path $root 'work\chn-departures\airline-resources.ps1') -Root $root -CompactOnly)
 $resources += @(Get-ChildItem -LiteralPath "$source\alliances" -Filter '*.png' | ForEach-Object { "/resource:$($_.FullName),Can.Alliance.$($_.Name)" })
 $languageSource = Join-Path (Split-Path -Parent $source) 'shared-departures'
 $sources += @("$languageSource\DestinationLanguages.cs", "$languageSource\NativeStatus.cs", "$source\ScriptText.cs")

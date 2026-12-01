@@ -84,14 +84,14 @@ namespace PekT2Departures
 
         public const int RowsPerPage = 6;
 
-        public static List<List<BoardRow>> Pages(IEnumerable<Departure> departures, DateTime now, int panels, bool international,
+        public static List<List<BoardRow>> Pages(IEnumerable<Departure> departures, DateTime now, int panels, bool? international,
             int rowsPerPanel = RowsPerPage, int? lastPanelRows = null)
         {
             var pages = new List<List<BoardRow>>();
             List<BoardRow> page = null;
             int capacity = 0;
             DateTime date = now.Date;
-            foreach (Departure flight in departures.Where(row => row.International == international))
+            foreach (Departure flight in departures.Where(row => !international.HasValue || row.International == international.Value))
             {
                 if (AirportBoards.FlightDisplayRules.HideDeparted(flight.Scheduled, now, flight.Status, flight.EnglishStatus)) continue;
                 if (flight.RelevantUntil < now.AddMinutes(-30))

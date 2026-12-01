@@ -1,0 +1,81 @@
+IATA	Name	Directory international	Directory domestic	Domestic first	Domestic shared	International first	International shared	Group operator (own code)
+3U	四川航空	0	0	0	0	0	1	0
+6E	IndiGo	0	0	0	0	0	1	0
+6J	Solaseed Air	0	1	1	0	0	0	0
+7G	Star Flyer	0	1	1	0	0	0	0
+9C	Spring Airlines	1	0	0	0	1	0	0
+A1	APG Distribution System	0	0	0	0	0	1	0
+AA	American Airlines	1	0	0	0	1	1	0
+AC	Air Canada	1	0	0	0	1	1	0
+AF	Air France	1	0	0	0	1	1	0
+AI	Air India	1	0	0	0	1	1	0
+AM	Aeroméxico	0	0	0	0	0	1	0
+AS	Alaska Airlines	0	0	0	0	1	1	0
+AY	Finnair	1	0	0	0	1	1	0
+AZ	ITA Airways	1	0	0	0	1	1	0
+BA	British Airways	1	0	0	0	1	1	0
+BC	SKYMARK	0	1	1	0	0	0	0
+BK	Okay Airways	1	0	0	0	0	0	0
+BR	Eva Air	1	0	0	0	1	1	0
+CA	Air China	1	0	0	0	1	1	0
+CI	China Airlines	1	0	0	0	1	1	0
+CX	Cathay Pacific Airways	1	0	0	0	1	1	0
+CZ	China Southern Airlines	1	0	0	0	1	1	0
+D7	Air Asia X	1	0	0	0	1	0	0
+DL	Delta Air Lines	1	0	0	0	1	1	0
+EK	Emirates	1	0	0	0	1	0	0
+ET	Ethiopian	0	0	0	0	0	1	0
+FJ	Fiji Airways	0	0	0	0	0	1	0
+FM	Shanghai Airlines	1	0	0	0	1	1	0
+GA	Garuda Indonesia	1	0	0	0	1	0	0
+GS	Tianjin Airlines	1	0	0	0	1	0	0
+H1	Hahnair Systems	0	0	0	0	0	1	0
+HA	Hawaiian Airlines	1	0	0	0	0	0	0
+HD	AIR DO	0	1	1	0	0	0	0
+HO	Juneyao Airlines	1	0	0	0	1	1	0
+HU	Hainan Airlines	1	0	0	0	0	1	0
+IB	IBERIA	0	0	0	0	0	1	0
+IT	Tigerair Taiwan	1	0	0	0	1	0	0
+JL	Japan Airlines	1	1	1	0	1	1	0
+KC	Air Astana	0	0	0	0	0	1	0
+KE	Korean Air	1	0	0	0	1	1	0
+KL	KLM	0	0	0	0	0	1	0
+LA	LATAM	0	0	0	0	0	1	0
+LH	Lufthansa German Airlines	1	0	0	0	1	1	0
+LY	EL AL Israel Airlines	0	0	0	0	0	1	0
+MF	XIAMEN AIRLINES	1	0	0	0	0	0	0
+MH	Malaysia Airlines	1	0	0	0	0	1	0
+MM	Peach Aviation	1	0	0	0	1	0	0
+MS	EGYPTAIR	0	0	0	0	0	1	0
+MU	China Eastern Airlines	1	0	0	0	1	1	0
+NH	ANA	1	1	1	1	1	1	0
+NQ	AirJapan	0	0	0	0	0	0	1
+NU	Japan Transocean Air	0	0	0	0	0	0	1
+NZ	Air New Zealand	0	0	0	0	0	1	0
+OS	Austrian Airlines	0	0	0	0	0	1	0
+OZ	Asiana Airlines	1	0	0	0	1	1	0
+PC	Pegasus Airlines	0	0	0	0	0	1	0
+PG	Bangkok Airways	0	0	0	0	0	1	0
+PR	Philippine Airlines	1	0	0	0	1	1	0
+QF	Qantas Airways Limited	1	0	0	0	1	1	0
+QR	Qatar Airways	1	0	0	0	1	1	0
+S7	S7 Airlines	1	0	0	0	0	0	0
+SC	山东航空	0	0	0	0	0	1	0
+SK	Scandinavian Airlines	1	0	0	0	1	1	0
+SQ	Singapore Airlines	1	0	0	0	1	1	0
+SU	Aeroflot Russian Airlines	1	0	0	0	0	0	0
+SV	SAUDIA	0	0	0	0	0	1	0
+TG	Thai Airways International	1	0	0	0	1	1	0
+TK	Turkish Airlines	1	0	0	0	1	1	0
+TN	Air Tahiti Nui	0	0	0	0	0	1	0
+TR	Scoot	1	0	0	0	1	0	0
+UA	United Airlines	1	0	0	0	1	1	0
+UL	SriLankan Airlines	0	0	0	0	0	1	0
+UO	HK Express	1	0	0	0	1	0	0
+VA	Virgin Australia Airlines	1	0	0	0	0	1	0
+VJ	VietJet Air	1	0	0	0	1	0	0
+VN	Vietnam Airlines	1	0	0	0	1	1	0
+VS	Virgin Atlantic	0	0	0	0	0	1	0
+W2	FlexFlight	0	0	0	0	0	1	0
+XM	J-AIR	0	0	0	0	0	0	1
+ZH	深圳航空	0	0	0	0	0	1	0

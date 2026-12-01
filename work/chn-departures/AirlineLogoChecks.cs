@@ -19,13 +19,18 @@ namespace ChnDepartures
                 .Union(Codes(names, AirlineLogos.CompactPrefix)).Union(plates)
                 .OrderBy(code => code, StringComparer.Ordinal).ToArray();
             Require(codes.Length >= 100, "Shared airline library is incomplete");
+            var haneda = Codes(names, AirlineLogoCatalog.HanedaPrefix);
+            var missing = haneda.Except(plates).ToArray();
+            Require(missing.Length == 0, "Haneda codes missing other formats: " + string.Join(", ", missing));
             foreach (string code in codes)
             {
                 var badge = AirlineLogos.Badge(code);
                 var mark = AirlineLogos.Mark(code);
                 Require(badge != null && badge.Width == badge.Height && badge.GetPixel(0, 0).A == 0, code + " circular badge");
-                Require(badge.GetPixel(11, 11).A == 0 && badge.GetPixel(116, 11).A == 0 &&
-                    badge.GetPixel(11, 116).A == 0 && badge.GetPixel(116, 116).A == 0, code + " art stays within its circle");
+                int near = badge.Width * 11 / 128;
+                int far = badge.Width - 1 - near;
+                Require(badge.GetPixel(near, near).A == 0 && badge.GetPixel(far, near).A == 0 &&
+                    badge.GetPixel(near, far).A == 0 && badge.GetPixel(far, far).A == 0, code + " art stays within its circle");
                 Require(mark != null && mark.Width == mark.Height, code + " compact mark");
                 Require(plates.Contains(code), code + " missing a dedicated Itami plate");
             }
@@ -41,20 +46,18 @@ namespace ChnDepartures
                 }
             Require(blueEdge >= 40, "UA circle has an inset border instead of a blue edge");
             Require(AirlineLogos.Badge("UNKNOWN") == null, "Unknown airline should retain its placeholder");
+            using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(AirlineLogos.BadgePrefix + "NX.png"))
+            using (var artwork = new Bitmap(stream))
+            using (var original = new Bitmap(artwork))
+                CheckSameLogo(AirlineLogos.Badge("NX"), original, "NX original Xiamen crop");
             CheckSameLogo(AirlineLogos.Badge("ID"), AirlineLogos.Badge("OD"), "ID and OD round");
             CheckSameLogo(AirlineLogos.Mark("ID"), AirlineLogos.Mark("OD"), "ID and OD square");
             CheckSameLogo(AirlineLogos.Badge("VJ"), AirlineLogos.Badge("VZ"), "VJ and VZ round");
             CheckSameLogo(AirlineLogos.Mark("VJ"), AirlineLogos.Mark("VZ"), "VJ and VZ square");
-            CheckFlightCodes("PEK_T3", new RectangleF(8, 4, 36, 36), examples);
-            CheckFlightCodes("PKX", new RectangleF(8, 10, 29, 24), examples);
-            string[] adapted = { "AF", "AT", "BC", "DL", "KL", "UO", "8G",
-                "WE", "VJ", "SA", "VS", "QW", "RO", "MR", "AZ", "MH", "ID", "OD" };
-            CheckFlightCodes("PEK_T3", new RectangleF(8, 4, 36, 36), adapted);
-            string[] revised = { "BR", "CM", "DZ", "JS", "QR", "OU", "SA", "AR", "BC", "DV", "SK", "6E",
-                "6J", "7C", "B6", "BI", "U6", "VZ", "SU", "BX", "SL", "EK", "FV", "BA" };
-            CheckFlightCodes("PEK_T3", new RectangleF(8, 4, 36, 36), revised);
-            CheckFlightCodes("CAN_T2", new RectangleF(8, 6, 32, 32), revised, true);
-            CheckFlightCodes("CAN_T3", new RectangleF(8, 0, 44, 44), revised, true);
+            CheckFlightCodes("PEK_T3", new RectangleF(8, 4, 36, 36), codes);
+            CheckFlightCodes("PKX", new RectangleF(10.5f, 10, 24, 24), codes, true);
+            CheckFlightCodes("CAN_T2", new RectangleF(8, 6, 32, 32), codes, true);
+            CheckFlightCodes("CAN_T3", new RectangleF(8, 0, 44, 44), codes, true);
             CheckCopaStripes(AirlineLogos.Badge("CM"));
             CheckCopaStripes(AirlineLogos.Mark("CM"));
             using (var original = new AirportModule("XMN", true))
@@ -69,12 +72,12 @@ namespace ChnDepartures
                 using (var vietjet = AirlineLogoCatalog.ItamiPlate(itami, "VJ"))
                 using (var thaiVietjet = AirlineLogoCatalog.ItamiPlate(itami, "VZ"))
                     CheckSameLogo(vietjet, thaiVietjet, "VJ and VZ Itami");
-                AirlineLogoCatalog.Write(output, itami, codes, plates);
+                AirlineLogoCatalog.Write(output, itami, codes, plates, haneda);
                 WriteExamples(output, itami, new[] { "BX", "SL", "EK", "FV", "SU", "SK", "6J", "7C", "B6", "BI", "U6", "VZ" });
             }
             File.WriteAllText(Path.Combine(output, "airline-logos-result.txt"), "PASS: " + codes.Length +
                 " carriers resolve into badges, compact marks and plates. " + plates.Length +
-                " Itami plates checked pixel for pixel. PEK T3 and XMN draw shared round badges, and CAN T2/T3 draw the revised square marks.\r\n");
+                " Itami plates checked pixel for pixel. PEK T3 and XMN draw shared round badges. PKX and CAN T2/T3 draw shared square marks.\r\n");
         }
 
         private static void CheckCopaStripes(Bitmap image)
@@ -195,7 +198,7 @@ namespace ChnDepartures
                     var flightCode = Activator.CreateInstance(codeType, true);
                     AirportModule.Set(flightCode, "Number", code + "62");
                     AirportModule.Set(flightCode, "Airline", code);
-                    AirportModule.Call(module.Board, square ? "DrawAirlineMark" : "DrawCode",
+                    AirportModule.Call(module.Board, moduleId.StartsWith("CAN_", StringComparison.Ordinal) ? "DrawAirlineMark" : "DrawCode",
                         actualSurface, flightCode, new RectangleF(8, 0, 180, 44));
                     AirlineLogos.Draw(expectedSurface, square ? AirlineLogos.Mark(code) : AirlineLogos.Badge(code), area);
                     for (int y = (int)area.Top; y < area.Bottom; y++)

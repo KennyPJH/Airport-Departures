@@ -13,14 +13,16 @@ namespace ChnDepartures
         internal readonly string Style, Airport, Terminal;
         internal readonly int Hours;
         internal readonly DisplayLayout Layout;
+        internal readonly bool? International;
 
-        internal SaverProfile(string style, string airport, string terminal, int hours, DisplayLayout layout)
+        internal SaverProfile(string style, string airport, string terminal, int hours, DisplayLayout layout, bool? international = null)
         {
             Style = style;
             Airport = airport;
             Terminal = terminal;
             Hours = hours;
             Layout = layout;
+            International = international;
         }
     }
 
@@ -52,7 +54,7 @@ namespace ChnDepartures
             {
                 var fields = line.Split('\t');
                 int hours, layout;
-                if (fields.Length != 6 || string.IsNullOrWhiteSpace(fields[0]) ||
+                if ((fields.Length != 6 && fields.Length != 7) || string.IsNullOrWhiteSpace(fields[0]) ||
                     !MainWindow.Styles.Any(style => style.Key == MainWindow.ActiveStyleId(fields[1])) ||
                     !int.TryParse(fields[4], NumberStyles.None, CultureInfo.InvariantCulture, out hours) ||
                     !DisplaySettings.HourOptions.Contains(hours) ||
@@ -63,7 +65,10 @@ namespace ChnDepartures
                     airportId = airportId.Substring(0, 3);
                 var airport = feeds.Airports.FirstOrDefault(item => item.Id == airportId);
                 if (airport == null || !airport.Terminals.Any(item => item.Key == fields[3])) continue;
-                settings.Set(fields[0], new SaverProfile(MainWindow.ActiveStyleId(fields[1]), airportId, fields[3], hours, (DisplayLayout)layout));
+                bool parsed;
+                bool? international = airport.HasCategories && fields.Length == 7 && bool.TryParse(fields[6], out parsed) ?
+                    (bool?)parsed : null;
+                settings.Set(fields[0], new SaverProfile(MainWindow.ActiveStyleId(fields[1]), airportId, fields[3], hours, (DisplayLayout)layout, international));
             }
             return settings;
         }
@@ -88,7 +93,8 @@ namespace ChnDepartures
                 File.WriteAllLines(stage, profiles.OrderBy(item => item.Key, StringComparer.OrdinalIgnoreCase).Select(item =>
                     string.Join("\t", item.Key, item.Value.Style, item.Value.Airport, item.Value.Terminal,
                         item.Value.Hours.ToString(CultureInfo.InvariantCulture),
-                        ((int)item.Value.Layout).ToString(CultureInfo.InvariantCulture))), new UTF8Encoding(false));
+                        ((int)item.Value.Layout).ToString(CultureInfo.InvariantCulture)) +
+                        (item.Value.International.HasValue ? "\t" + item.Value.International.Value : "")), new UTF8Encoding(false));
                 if (File.Exists(path)) File.Replace(stage, path, null);
                 else File.Move(stage, path);
             }

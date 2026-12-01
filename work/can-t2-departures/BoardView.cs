@@ -429,11 +429,29 @@ namespace PkxDepartures
         }
         private void DrawAirlineMark(Graphics g, FlightCode code, RectangleF cell)
         {
+#if PKX_HD
+            var mark = new RectangleF(cell.X, cell.Y + (cell.Height - 32) / 2, 32, 32);
+#else
+            var mark = new RectangleF(cell.X, cell.Y + 10, 29, 24);
+#endif
+            if (!code.Airline.StartsWith("@", StringComparison.Ordinal))
+            {
+                var shared = AirportBoards.AirlineLogos.Mark(code.Airline);
+                if (shared != null)
+                    AirportBoards.AirlineLogos.Draw(g, shared, mark);
+                else
+                {
+                    g.FillRectangle(LogoPlaceholder, mark);
+                    DrawText(g, code.Airline, arial, TextColor, mark, true);
+                }
+                return;
+            }
+
             Image logo;
             if (!logos.TryGetValue(code.Airline, out logo))
             {
-                using (var stream = code.Airline.StartsWith("@",StringComparison.Ordinal)?typeof(BoardView).Assembly.GetManifestResourceStream("Can.Alliance."+code.Airline.Substring(1)+".png"):
-                    typeof(BoardView).Assembly.GetManifestResourceStream("Can.Symbol." + code.Airline + ".png") ?? typeof(BoardView).Assembly.GetManifestResourceStream("Pkx.Logo." + code.Airline + ".png"))
+                using (var stream = typeof(BoardView).Assembly.GetManifestResourceStream(
+                    "Can.Alliance." + code.Airline.Substring(1) + ".png"))
                 {
                     if (stream != null)
                         using (var source = Image.FromStream(stream))
@@ -441,20 +459,9 @@ namespace PkxDepartures
                 }
                 logos[code.Airline] = logo;
             }
-#if PKX_HD
-            var mark = new RectangleF(cell.X, cell.Y + (cell.Height - 32) / 2, 32, 32);
-#else
-            var mark = new RectangleF(cell.X, cell.Y + 10, 29, 24);
-#endif
-            var shared = logo == null ? AirportBoards.AirlineLogos.Mark(code.Airline) :
-                AirportBoards.AirlineLogos.PreferredMark(code.Airline);
-            if (shared != null)
-                AirportBoards.AirlineLogos.Draw(g, shared, mark);
-            else if (logo != null)
+            if (logo != null)
             {
-                RectangleF source;
-                using(var clean=typeof(BoardView).Assembly.GetManifestResourceStream("Can.Symbol."+code.Airline+".png"))
-                    source = clean==null ? LogoSymbol(code.Airline,logo.Size) : new RectangleF(0,0,logo.Width,logo.Height);
+                var source = new RectangleF(0, 0, logo.Width, logo.Height);
                 float scale = Math.Min(mark.Width / source.Width, mark.Height / source.Height);
                 float width = source.Width * scale;
                 float height = source.Height * scale;
@@ -482,37 +489,6 @@ namespace PkxDepartures
                     g.DrawImage(scaled,target,new RectangleF(0,0,scaled.Width,scaled.Height),GraphicsUnit.Pixel);
                 }
             }
-            else
-            {
-                g.FillRectangle(LogoPlaceholder, mark);
-                DrawText(g, code.Airline, arial, TextColor, mark, true);
-            }
-
-        }
-        private static RectangleF LogoSymbol(string airline, Size size)
-        {
-            // These source files combine the symbol and the airline wordmark.
-            if (airline == "SV")
-                return new RectangleF(0, size.Height * 0.14f, size.Width * 0.34f, size.Height * 0.72f);
-            if (airline == "MR")
-                return new RectangleF(0, size.Height * 0.32f, size.Width * 0.18f, size.Height * 0.36f);
-            if (airline == "VN")
-            {
-                float side = Math.Min(size.Width, size.Height) * 0.34f;
-                return new RectangleF(size.Width * 0.42f - side / 2, size.Height * 0.37f - side / 2, side, side);
-            }
-            if (airline == "JL")
-                return new RectangleF(size.Width * 0.20f, size.Height * 0.07f, size.Width * 0.60f, size.Height * 0.61f);
-            if (airline == "QR")
-                return new RectangleF(size.Width * 0.25f, 0, size.Width * 0.65f, size.Height * 0.58f);
-            if (airline == "AK")
-            {
-                float side = size.Height;
-                return new RectangleF((size.Width - side) / 2, 0, side, side);
-            }
-            if (airline == "FV")
-                return new RectangleF(size.Width * 0.19f, size.Height * 0.27f, size.Width * 0.62f, size.Height * 0.49f);
-            return new RectangleF(0, 0, size.Width, size.Height);
         }
 
         private void DrawText(Graphics g, string value, Font font, Brush color, RectangleF cell, bool centered = false, long? scroll = null)

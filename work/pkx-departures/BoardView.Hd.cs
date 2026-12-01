@@ -85,6 +85,8 @@ namespace PkxDepartures
             DrawText(g, text, font, color, new RectangleF(0, y * HdScaleY, PanelWidth, height * HdScaleY), true);
         }
 
+        private bool integratedAllFlights = false;
+
         private void DrawHdFooter(Graphics g, List<BoardRow> rows, int index, bool international, bool showClock)
         {
             float y = PanelHeight - FooterHeight;
@@ -96,11 +98,12 @@ namespace PkxDepartures
                 new RectangleF(PanelWidth - 44, y, 34, FooterHeight), true);
         }
 
-        private static string HdTimeRange(List<BoardRow> rows, bool international)
+        private string HdTimeRange(List<BoardRow> rows, bool international)
         {
             if (rows == null || rows.Count == 0)
                 return "";
-            string label = international ? "本屏国际及港澳台出发航班时间: " : "本屏国内出发航班时间: ";
+            string label = integratedAllFlights ? "本屏出发航班时间: " :
+                international ? "本屏国际及港澳台出发航班时间: " : "本屏国内出发航班时间: ";
             var flights = rows.FindAll(row => row.Flight != null && !row.DelayDetail);
             if (flights.Count == 0)
                 return "";

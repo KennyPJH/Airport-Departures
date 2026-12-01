@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -31,16 +32,233 @@ namespace ChnDepartures
             if (failed != null) throw new InvalidOperationException("Integrated window regression", failed);
         }
 
+        private static void CheckHongKongFlightNumbers()
+        {
+            using (var module = new AirportModule("HKG", true))
+            {
+                var format = module.Board.GetType().GetMethod("FormatFlightNumber",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                string[,] examples = { { "CX844", "CX 844" }, { "OM 5844", "OM 5844" },
+                    { "GK028", "GK 028" }, { "7C6014", "7C 6014" }, { "H19933", "H1 9933" },
+                    { "JL   7028", "JL 7028" }, { "BA001A", "BA 001A" } };
+                for (int i = 0; i < examples.GetLength(0); i++)
+                    Require((string)format.Invoke(null, new object[] { examples[i, 0] }) == examples[i, 1],
+                        "HKG flight designator " + examples[i, 0]);
+            }
+        }
+
+        private static void CheckHanedaPanel(string output)
+        {
+            // Static transcription of the supplied photograph for comparison against the renderer.
+            string[] reference = {
+                "9:40|FRANKFURT|法兰克福|NH223|LH4919|T2|67A|Now Boarding",
+                "9:45|MANILA|马尼拉|NH869|PR3105|T3|143|Now Boarding",
+                "9:45|QINGDAO|青岛|NH949|CA6749|T3|133|Final Call",
+                "9:55|HONG KONG|香港|JL29|CX6321|T3|147|Now Boarding",
+                "9:55|LONDON(LHR)|伦敦(LHR)|NH211||T2|73|Now Boarding",
+                "10:05|HONG KONG|香港|CX543|FJ5477|T3|146|Boarding Soon",
+                "10:05|SHANGHAI HONGQIAO|上海虹桥|NH969|CA6706|T2|69|Now Boarding",
+                "10:15|JAKARTA|雅加达|NH855||T2|68|",
+                "10:20|PARIS(CDG)|巴黎(CDG)|JL45||T3|111|",
+                "10:20|WASHINGTON DULLES|华盛顿杜勒斯|NH102|SQ5922|T3|108B|",
+                "10:25|HOUSTON|休斯顿|NH114|UA7936|T3|144|",
+                "10:35|BANGKOK|曼谷|TG683|NH5599|T3|145|",
+                "10:40|BANGKOK|曼谷|JL31|AA8433|T3|114|",
+                "10:40|CHICAGO O'HARE|芝加哥奥黑尔|NH112|SQ5912|T3|110|",
+                "10:45|GUANGZHOU|广州|CZ3086|JL5061|T3|142|New Gate",
+                "10:50|TAIPEI(TSA)|台北(TSA)|BR189|NH5823|T3|106B|",
+                "10:50|NEW YORK(JFK)|纽约(JFK)|NH110|SQ5916|T2|72|"
+            };
+            var morning = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.FromHours(9));
+            var rows = reference.Select(line =>
+            {
+                var f = line.Split('|');
+                var row = ItamiSources.Make(f[3], null, morning.Add(TimeSpan.Parse(f[0])), f[1], f[1], null, "", f[7], f[6]);
+                row.DestinationZh = f[2];
+                row.Terminal = f[5];
+                row.SharedNumbers = f[4].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+                return row;
+            }).ToList();
+            using (var board = new ItamiBoard { Size = new Size(1280, 720) })
+            {
+                board.SelectHaneda(true);
+                AirportModule.Set(board, "flights", rows);
+                AirportModule.Call(board, "ShowPage", true);
+                Require(!board.CanTurn && (int)AirportModule.Get(board, "HanedaPanelCount") == 1,
+                    "Haneda fits the full reference list on a single LCD");
+                using (var image = new Bitmap(1280, 720))
+                using (var graphics = Graphics.FromImage(image))
+                {
+                    graphics.Clear(Color.FromArgb(17, 21, 29));
+                    AirportModule.Call(board, "DrawHanedaPanel", graphics, 0, morning.AddHours(9).AddMinutes(36));
+                    Require(image.GetPixel(500, 105).G > 190 && image.GetPixel(900, 593).R > 230,
+                        "Haneda header separator and changed-gate highlight");
+                    foreach (var region in new[] { new Rectangle(177, 111, 325, 32), new Rectangle(1010, 111, 258, 32),
+                        new Rectangle(176, 83, 75, 20) })
+                    {
+                        bool hasInk = Enumerable.Range(region.Left, region.Width).Any(x =>
+                            Enumerable.Range(region.Top, region.Height).Any(y => image.GetPixel(x, y).R > 200));
+                        Require(hasInk, "Haneda bilingual text is visible in " + region);
+                    }
+                    image.Save(Path.Combine(output, "haneda-reference.png"));
+                }
+                board.SelectLayout(ItamiLayout.SideBySide);
+                AirportModule.Set(board, "flights", rows.Concat(rows).ToList());
+                AirportModule.Call(board, "ShowPage", false);
+                var lines = (IList)AirportModule.Get(board, "hanedaLines");
+                Require(lines.Count == 34 && AirportModule.Get(lines[17], "Flight") == rows[0], "Haneda panel continuation");
+                rows[16].SharedNumbers = new[] { "SQ5916", "UA1431", "AC7298", "LH7073" };
+                AirportModule.Set(board, "flights", rows.ToList());
+                AirportModule.Call(board, "ShowPage", false);
+                Require(lines.Count == 20 && lines[16] == null && (bool)AirportModule.Get(lines[17], "ShowDetails") &&
+                    !(bool)AirportModule.Get(lines[18], "ShowDetails") && (int)AirportModule.Get(lines[18], "Offset") == 2 &&
+                    (int)AirportModule.Get(lines[19], "Offset") == 4 &&
+                    ((string[])AirportModule.Get(lines[19], "Numbers")).SequenceEqual(new[] { "NH110", "SQ5916", "UA1431", "AC7298", "LH7073" }),
+                    "A flight with four codeshares stays together and occupies three lines on the next screen");
+                board.ToggleHanedaLanguage();
+                board.SelectLayout(ItamiLayout.Stacked);
+                using (var image = new Bitmap(720, 810))
+                {
+                    board.Size = image.Size;
+                    board.DrawToBitmap(image, board.ClientRectangle);
+                    image.Save(Path.Combine(output, "haneda-stacked.png"));
+                }
+            }
+        }
+
+        private static void CheckHanedaTimeColumns(string output)
+        {
+            var scheduled = new DateTimeOffset(2026, 12, 1, 6, 55, 0, TimeSpan.FromHours(9));
+            var revised = scheduled.AddMinutes(40);
+            var rows = new List<FlapDeparture> {
+                ItamiSources.Make("QF26", null, scheduled, "Sydney", "Sydney", revised, "", "Delayed", "141"),
+                ItamiSources.Make("NH1", null, revised, "Osaka", "Osaka", null, "", "", "")
+            };
+            using (var board = new ItamiBoard())
+            using (var image = new Bitmap(1280, 720))
+            using (var surface = Graphics.FromImage(image))
+            {
+                board.SelectHaneda(true);
+                AirportModule.Set(board, "flights", rows);
+                AirportModule.Call(board, "ShowPage", true);
+                AirportModule.Call(board, "RenderHaneda", surface, new Rectangle(Point.Empty, image.Size));
+                // The same 7:35 in adjacent rows must occupy the same pixels relative to each column.
+                int ink = 0, differences = 0;
+                for (int y = 0; y < 34; y++)
+                for (int x = 0; x < 79; x++)
+                {
+                    bool yellow = image.GetPixel(91 + x, 110 + y).R > 180;
+                    bool white = image.GetPixel(12 + x, 144 + y).R > 180;
+                    if (yellow) ink++;
+                    if (yellow != white) differences++;
+                    Require(image.GetPixel(91 + x, 144 + y).R < 180, "Unchanged Haneda estimate should stay blank");
+                }
+                Require(ink > 100 && differences < ink / 6, "Haneda revised and scheduled clocks must match");
+                using (var detail = image.Clone(new Rectangle(0, 68, 380, 111), image.PixelFormat))
+                    detail.Save(Path.Combine(output, "haneda-time-columns.png"));
+            }
+        }
+
+        private static void CheckHanedaBadgeAlignment(string output)
+        {
+            using (var board = new ItamiBoard())
+            {
+                board.SelectHaneda(true);
+                var rows = new[] { "149", "108A" }.Select(gate =>
+                {
+                    var row = ItamiSources.Make("NH123", null, DateTimeOffset.Now, "Taipei", "Taipei", null, "", "", gate);
+                    row.Terminal = "T3";
+                    return row;
+                }).ToList();
+                AirportModule.Set(board, "flights", rows);
+                AirportModule.Call(board, "ShowPage", true);
+                foreach (var size in new[] { new Size(1280, 720), new Size(1920, 1080), new Size(3840, 1958) })
+                using (var image = new Bitmap(size.Width, size.Height))
+                using (var graphics = Graphics.FromImage(image))
+                {
+                    AirportModule.Call(board, "RenderHaneda", graphics, new Rectangle(Point.Empty, size));
+                    double zoom = Math.Min(size.Width / 1280.0, size.Height / 720.0);
+                    double left = (size.Width - 1280 * zoom) / 2, top = (size.Height - 720 * zoom) / 2;
+                    for (int i = 0; i < rows.Count; i++)
+                    foreach (bool terminal in new[] { true, false })
+                    {
+                        int x = (int)Math.Round(left + (terminal ? 826 : 899) * zoom);
+                        int width = (int)Math.Round((terminal ? 46 : 67) * zoom);
+                        int middle = (int)Math.Round(top + (127 + 34 * i) * zoom);
+                        int background = image.GetPixel(x + 2, middle).ToArgb();
+                        int first = middle, last = middle;
+                        while (first > 0 && image.GetPixel(x + 2, first - 1).ToArgb() == background) first--;
+                        while (last + 1 < image.Height && image.GetPixel(x + 2, last + 1).ToArgb() == background) last++;
+                        Require(Math.Abs((last - first + 1) - 26 * zoom) <= 2, "Haneda badge height at " + size);
+                        var inkRows = Enumerable.Range(first, last - first + 1).Where(y =>
+                            Enumerable.Range(x + 2, width - 4).Any(px => terminal ?
+                                image.GetPixel(px, y).R > 180 : image.GetPixel(px, y).R < 100)).ToArray();
+                        Require(inkRows.Length != 0, "Haneda badge has visible glyphs");
+                        int above = inkRows.First() - first, below = last - inkRows.Last();
+                        Require(Math.Abs(above - below) <= 2, string.Format(
+                            "Haneda {0} at {1}: {2}px above, {3}px below", terminal ? "T3" : rows[i].Gate, size, above, below));
+                    }
+                    if (size.Width == 3840)
+                    {
+                        var area = Rectangle.Round(new RectangleF((float)(left + 814 * zoom), (float)(top + 110 * zoom),
+                            (float)(164 * zoom), (float)(68 * zoom)));
+                        using (var crop = image.Clone(area, image.PixelFormat))
+                            crop.Save(Path.Combine(output, "haneda-badge-detail.png"));
+                    }
+                }
+            }
+        }
+
+        private static void CheckFraGateCells(string output)
+        {
+            using (var board = new FraBoard { Size = new Size(950, 530) })
+            {
+                board.SelectPanels(1);
+                var flights = new List<FraFeed.Flight>
+                {
+                    new FraFeed.Flight { Number = "LH123", Destination = "Berlin", Time = FraBoard.LocalNow, Gate = "0123" },
+                    new FraFeed.Flight { Number = "LH456", Destination = "Paris", Time = FraBoard.LocalNow, Gate = "A123" },
+                    new FraFeed.Flight { Number = "LH789", Destination = "Oslo", Time = FraBoard.LocalNow, Gate = "A12" }
+                };
+                AirportModule.Set(board, "flights", flights);
+                AirportModule.Call(board, "Present", false);
+                var cells = (char[])AirportModule.Get(board, "current");
+                var widths = (int[])AirportModule.Get(board, "Widths");
+                var columns = (float[])AirportModule.Get(board, "Columns");
+                int stride = widths.Sum();
+                int width = widths.Last();
+                int gateOffset = stride - width;
+                Require(width == 4 && new string(cells, gateOffset, width) == "0123" &&
+                    new string(cells, stride + gateOffset, width) == "A123" &&
+                    new string(cells, 2 * stride + gateOffset, width) == "A12 ",
+                    "FRA mechanical Gate displays all four cells and pads shorter gates");
+                Require(columns.Last() + (width - 1) * (float)AirportModule.Get(board, "CellPitch") +
+                    (float)AirportModule.Get(board, "CellFaceWidth") <= (int)AirportModule.Get(board, "PanelWidth"),
+                    "the four Gate cells fit inside the mechanical panel");
+                using (var image = new Bitmap(board.Width, board.Height))
+                {
+                    board.DrawToBitmap(image, new Rectangle(Point.Empty, image.Size));
+                    image.Save(Path.Combine(output, "fra-four-character-gates.png"));
+                }
+            }
+        }
+
         private static async Task CheckIntegratedWindow(MainWindow window, string output)
         {
+            CheckHanedaPanel(output);
+            CheckHanedaTimeColumns(output);
+            CheckHanedaBadgeAlignment(output);
+            CheckFraGateCells(output);
+            CheckHongKongFlightNumbers();
             CheckFullDayWindow();
+            await CheckAllTerminals(window.integratedFeeds);
             await WaitFor(() => !window.switching && window.Module != null, "initial integrated window");
             Require(window.Footer.Airports.Text == "机场 / 数据源" && window.Footer.Flights.Text == "航站楼", "separate selectors");
             var airports = ((ToolStripMenuItem)window.integratedMenu.Items[1]).DropDownItems;
             Require(airports.Count == 8 && airports.Cast<ToolStripItem>().All(item => !item.Text.Contains("演示")) &&
                 window.Footer.Airports.DropDownItems.Count == airports.Count, "both desktop menus list only real airports");
             var styleMenu = (ToolStripMenuItem)window.integratedMenu.Items[0];
-            Require(styleMenu.DropDownItems.Count == 9 &&
+            Require(styleMenu.DropDownItems.Count == Styles.Length &&
                 styleMenu.DropDownItems.Cast<ToolStripItem>().Count(item => item.Text.StartsWith("厦门高崎", StringComparison.Ordinal)) == 1 &&
                 styleMenu.DropDownItems.Cast<ToolStripItem>().Count(item => item.Text.StartsWith("广州白云", StringComparison.Ordinal)) == 2,
                 "one Xiamen style and the two original Guangzhou terminals");
@@ -72,6 +290,7 @@ namespace ChnDepartures
                 ItamiSources.SelectWindow(originalSource, rows, 8, out tomorrow).Count, "time window filters the sample");
             ClickFooter(window.Footer.Styles, "北京首都 T2");
             await WaitFor(() => !window.switching && window.styleId == "PEK_T2", "footer UI selector");
+            await CheckPekTerminalSwitch(window, output);
             foreach (var style in Styles)
             {
                 await TrySelection(() => window.SelectIntegratedStyle(style.Key), style.Key);
@@ -79,9 +298,13 @@ namespace ChnDepartures
                 var defaults = DefaultFeed(style.Key);
                 bool? category = window.international;
                 Require(window.dataAirport.Id == defaults.Key && window.dataTerminal == defaults.Value &&
-                    window.windowHours == 24 && window.screenLayout == DisplayLayout.Single && !category.HasValue,
+                    window.windowHours == 24 && window.screenLayout == DisplayLayout.Single && (style.Key == "FIDS-4" ? category == true : !category.HasValue),
                     style.Key + " selects its default airport and terminal while retaining the display choices");
                 CheckMenu(window);
+                foreach (var items in new[] { window.Footer.Flights.DropDownItems,
+                    ((ToolStripMenuItem)window.integratedMenu.Items[2]).DropDownItems,
+                    window.Footer.Categories.DropDownItems, ((ToolStripMenuItem)window.integratedMenu.Items[3]).DropDownItems })
+                    Require(items.Cast<ToolStripItem>().Any(item => item.Text == "全部"), "Both desktop menus offer the full scope");
                 if (style.Key == "FIDS-2")
                 {
                     Require(window.Footer.Styles.DropDownItems.Cast<ToolStripItem>().Any(item => item.Text == "法兰克福·FRA T1"),
@@ -95,6 +318,7 @@ namespace ChnDepartures
                             "FRA terminal selection changes the feed independently of the style");
                     }
                 }
+                if (style.Key == "FIDS-4") await window.SelectIntegratedCategory(null);
                 await window.SelectDataAirport(window.integratedFeeds.Airports.Single(item => item.Id == "XMN"));
                 await window.SelectDataTerminal("T3");
                 Require(window.styleId == style.Key && window.dataTerminal == "T3", "explicit airport override still works");
@@ -104,7 +328,17 @@ namespace ChnDepartures
                     CheckFidsPageMenu(window);
                 }
                 else
+                {
                     await WaitFor(() => NativeRowCount(window) > 0, style.Key + " renders XMN sample data");
+                    if (style.Key != "HKG")
+                    {
+                        var pages = (IEnumerable)AirportModule.Get(window.Module.Window, "domesticPages");
+                        var flights = pages.Cast<IEnumerable>().SelectMany(page => page.Cast<object>())
+                            .Select(row => AirportModule.Get(row, "Flight")).Where(row => row != null);
+                        Require(flights.Select(row => (bool)AirportModule.Get(row, "International")).Distinct().Count() == 2,
+                            style.Key + " renders both categories in its selected layout");
+                    }
+                }
                 window.UpdateIntegratedFooter();
                 Require(window.Footer.Identity.Text == "厦门 · 高崎机场 · T3" &&
                     window.Footer.UpdateStatus.Text.StartsWith("更新 ", StringComparison.Ordinal) &&
@@ -132,6 +366,7 @@ namespace ChnDepartures
                     }
                 }
             }
+            await window.SelectIntegratedStyle("FIDS-3");
             await window.SelectIntegratedLayout(DisplayLayout.Stacked);
             await window.SelectDataAirport(window.integratedFeeds.Airports.Single(item => item.Id == "ITM"));
             Require(window.styleId == "FIDS-3" && window.windowHours == 24 &&
@@ -153,6 +388,97 @@ namespace ChnDepartures
             window.ToggleFullScreen();
             Require(window.FullScreen && !window.Footer.Visible, "integrated fullscreen");
             window.ToggleFullScreen();
+        }
+
+        private static async Task CheckPekTerminalSwitch(MainWindow window, string output)
+        {
+            var now = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8));
+            var t2 = ItamiSources.Make("CA2222", "CA", now, "T2", "T2", null, "", "", "");
+            var t3 = ItamiSources.Make("CA3333", "CA", now, "T3", "T3", null, "", "", "");
+            t2.Terminal = "T2";
+            t3.Terminal = "T3";
+            var pending = new TaskCompletionSource<List<FlapDeparture>>();
+            var airport = window.dataAirport;
+            string cache = Path.Combine(output, "pek-terminal-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(cache);
+            string cacheFile = Path.Combine(cache, now.ToString("yyyyMMdd") + ".json");
+            File.WriteAllText(cacheFile, "{\"error_no\":\"0\",\"data\":[{\"dep_airport\":\"PEK\"," +
+                "\"dep_terminal\":\"T2\",\"flight_mvin\":\"D\",\"flight_line\":\"D\"," +
+                "\"flight_no\":\"CA9999\",\"arr_airport\":\"SHA\",\"plan_dep_time\":\"" +
+                now.ToString("yyyy-MM-dd HH:mm") + "\"}]}");
+            ControlEventHandler configureCache = (sender, args) =>
+            {
+                var feed = AirportModule.Get(args.Control, "feed");
+                AirportModule.Set(AirportModule.Get(feed, "transport"), "directory", cache);
+            };
+            try
+            {
+                window.Display.ControlAdded += configureCache;
+                window.dataAirport = IntegratedFeeds.WithAllTerminals("PEK", airport.Label,
+                    new KeyValuePair<string, FlapSource>("T2", new FlapSource("T2", "PEK", "China Standard Time",
+                        (hours, token) => Task.FromResult(new List<FlapDeparture> { t2 }), false)),
+                    new KeyValuePair<string, FlapSource>("T3", new FlapSource("T3", "PEK", "China Standard Time",
+                        (hours, token) => pending.Task, false)));
+                await window.ChangeData();
+                await WaitFor(() => NativeFlightNumbers(window).SequenceEqual(new[] { "CA2222" }), "PEK T2 layout starts with the T2 feed");
+                ClickFooter(window.Footer.Flights, "T3");
+                await WaitFor(() => window.dataTerminal == "T3" && (bool)AirportModule.Get(window.Module.Window, "refreshing"),
+                    "PEK T2 layout waits for selected T3 data");
+                Require(window.Module.Id == "PEK_T2" && NativeRowCount(window) == 0, "T2 cache is absent while T3 loads");
+
+                var nativeFeed = AirportModule.Get(window.Module.Window, "feed");
+                var day = AirportModule.Call(AirportModule.Get(nativeFeed, "transport"), "Cached", now.Date);
+                Require(day != null, "native T2 cache fixture is available");
+                pending.SetResult(new List<FlapDeparture> { t3, t2 });
+                await WaitFor(() => NativeFlightNumbers(window).SequenceEqual(new[] { "CA3333" }), "T2 layout displays only T3 numbers");
+                AirportModule.Call(nativeFeed, "StoreDay", day);
+                await (Task)AirportModule.Call(window.Module.Window, "TickAsync");
+                var supplement = AirportModule.Get(nativeFeed, "supplementWork") as Task;
+                if (supplement != null) await supplement;
+                await (Task)AirportModule.Call(window.Module.Window, "TickAsync");
+                Require(NativeFlightNumbers(window).SequenceEqual(new[] { "CA3333" }), "native T2 supplements cannot replace selected T3 flights");
+            }
+            finally
+            {
+                pending.TrySetCanceled();
+                window.Display.ControlAdded -= configureCache;
+                window.dataAirport = airport;
+                window.dataTerminal = "T2";
+                window.terminals.Remove(airport.Id);
+                File.Delete(cacheFile);
+                Directory.Delete(cache);
+            }
+            await window.ChangeData();
+        }
+
+        private static IEnumerable<string> NativeFlightNumbers(MainWindow window)
+        {
+            var rows = (IEnumerable)AirportModule.Get(window.Module.Window, "departures");
+            return rows.Cast<object>().Select(row => (Array)AirportModule.Get(row, "Codes"))
+                .Select(codes => IntegratedFeeds.Value(codes.GetValue(0), "Number"));
+        }
+
+        private static async Task CheckAllTerminals(IntegratedFeeds feeds)
+        {
+            var now = new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.FromHours(8));
+            Func<string, bool, FlapDeparture> flight = (number, international) =>
+            {
+                var row = ItamiSources.Make(number, "CA", now, "北京", "Beijing", null, "", "", "");
+                row.Terminal = international ? "T3" : "T2";
+                row.International = international;
+                return row;
+            };
+            var terminal2 = flight("CA111", false);
+            var terminal3 = flight("CA222", true);
+            var airport = IntegratedFeeds.WithAllTerminals("PEK", "Test",
+                new KeyValuePair<string, FlapSource>("T2", new FlapSource("T2", "PEK", "China Standard Time",
+                    (hours, token) => Task.FromResult(new List<FlapDeparture> { terminal2 }))),
+                new KeyValuePair<string, FlapSource>("T3", new FlapSource("T3", "PEK", "China Standard Time",
+                    (hours, token) => Task.FromResult(new List<FlapDeparture> { terminal3, terminal2 }))));
+            var all = await feeds.Select(airport, "全部", null).Read(4, CancellationToken.None);
+            var internationalOnly = await feeds.Select(airport, "全部", true).Read(4, CancellationToken.None);
+            Require(all.Select(row => row.Terminal).OrderBy(id => id).SequenceEqual(new[] { "T2", "T3" }) &&
+                internationalOnly.SequenceEqual(new[] { terminal3 }), "All terminals are merged, deduplicated, and independently filtered by category");
         }
 
         private static void CheckFullDayWindow()
@@ -273,7 +599,7 @@ namespace ChnDepartures
                 window.FidsStyle + " paging commands track available pages (can turn: " + canTurn +
                 ", previous: " + previous.Available + "/" + previous.Enabled + ", next: " + next.Available + "/" + next.Enabled + ")");
             Require(pause.Available == (window.FidsStyle != DisplayStyle.Frankfurt) &&
-                language.Available == (window.FidsStyle == DisplayStyle.Xiamen),
+                language.Available == (window.FidsStyle == DisplayStyle.Xiamen || window.FidsStyle == DisplayStyle.Haneda),
                 "FIDS exposes pause and language where the renderer supports them");
             if (pause.Available)
             {

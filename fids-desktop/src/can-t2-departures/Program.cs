@@ -312,7 +312,8 @@ namespace PkxDepartures
         {
             showXmn = settings.Style == DisplayStyle.Xiamen;
             showFra = settings.Style == DisplayStyle.Frankfurt;
-            showItami = settings.Style == DisplayStyle.Itami;
+            itami.SelectHaneda(settings.Style == DisplayStyle.Haneda);
+            showItami = settings.Style == DisplayStyle.Itami || itami.Haneda;
             fra.Visible = showFra;
             fra.Activate(showFra);
             itami.Visible = showItami;
@@ -444,6 +445,7 @@ namespace PkxDepartures
         }
         private void ChangeVisibleLanguage()
         {
+            if (showItami && itami.Haneda) { itami.ToggleHanedaLanguage(); return; }
             if (showFra || showItami) return;
             if (showXmn) { xmn.ToggleLanguage(); SetLabels(); }
             else CycleLanguage();
@@ -748,7 +750,8 @@ namespace PkxDepartures
                 option.Checked = (DisplayLayout)option.Tag == settings.EffectiveLayout;
                 option.Enabled = DisplaySettings.Supports(settings.Style, (DisplayLayout)option.Tag);
             }
-            languageItem.Visible = !showFra && !showItami;
+            languageItem.Visible = !showFra && (!showItami || itami.Haneda);
+            if (itami.Haneda) languageItem.Text = "切换语言";
             previousItem.Visible = nextItem.Visible = !showFra || !TopLevel || fra.CanTurn;
             pauseItem.Visible = !showFra;
             xmnFilterItem.Visible = showXmn && settings.Source.Code == "XMN";
@@ -757,7 +760,7 @@ namespace PkxDepartures
             {
                 var source = itami.Source;
                 if (source == null) return;
-                Text = "伊丹式机械翻页 · " + source.Code;
+                Text = (itami.Haneda ? "东京羽田出发 · " : "伊丹式机械翻页 · ") + source.Code;
                 connection.Text = source.Label;
                 if (itami.Error.Length > 0)
                     connection.Text += itami.Updated.HasValue ? " · 离线，显示上次数据" : " · 读取失败";
