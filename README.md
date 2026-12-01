@@ -40,7 +40,7 @@
 
 1.2.1 的 Windows 包文件名为 `Airport-Departures-Windows-1.2.1.zip`。可使用 Windows 包或按下文从源码构建。
 
-1. 双击 `run.cmd` 启动 Airport-Departures。双击 `Haneda.cmd` 可直接进入羽田；也可选择「机场 / 数据源 → 东京 · 羽田机场」或用 `Airport-Departures.exe --haneda` 直接打开羽田国际出发。
+1. 双击 `run.cmd` 启动 Airport-Departures。要查看羽田航班，在「机场 / 数据源」中选择「东京 · 羽田机场」。
 2. 从底栏或右键菜单先选机场，再按需选择航站楼。切换机场会自动选用对应版式。首都机场默认 T3，白云机场默认 T2，改选具体航站楼会切换版式，选择「全部」则沿用当前版式。也可单独调整 UI 版式、航班类别、时间窗和屏幕布局。
 3. 使用 `F11` 或双击大屏进入全屏，按 `Esc` 退出全屏。
 
