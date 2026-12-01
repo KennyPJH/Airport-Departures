@@ -54,7 +54,7 @@ $arguments += $inputs.References + $inputs.Resources + $inputs.Sources
 foreach ($module in @('Fids.Core', 'XMN', 'FRA_T1', 'ITM', 'HND')) {
     $arguments += "/reference:$output\modules\$module.dll"
 }
-foreach ($name in @('IntegratedWindow.cs','IntegratedFeeds.cs','FidsDisplay.cs','FidsModuleLoader.cs','SaverProfiles.cs','SaverOptions.cs')) {
+foreach ($name in @('IntegratedWindow.cs','IntegratedFeeds.cs','FidsDisplay.cs','FidsModuleLoader.cs','SaverProfiles.cs','SaverOptions.cs','PlaybackOptions.cs')) {
     $arguments += (Join-Path $source $name)
 }
 if($Check){

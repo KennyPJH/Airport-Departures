@@ -67,7 +67,7 @@ $resources += @(& (Join-Path $root 'src\app\airline-resources.ps1') -Root $root 
 $arguments = @(
     '/nologo', '/target:winexe', '/optimize+', '/platform:anycpu', '/warnaserror+', '/codepage:65001', '/define:PEK_HD,PEK_RENDER', '/main:PekDepartures.Program'
     "/out:$executable", "/win32manifest:$source\app.manifest", "/win32icon:$iconFile"
-    "/reference:$framework\System.Net.Http.dll", "/reference:$framework\System.Web.Extensions.dll", "$shared\FlightDisplayRules.cs"
+    "/reference:$framework\System.Net.Http.dll", "/reference:$framework\System.Web.Extensions.dll", "$shared\FlightDisplayRules.cs", "$shared\PlaybackCadence.cs"
     (Join-Path $root 'src\shared\AirlineLogos.cs')
     $resources
     "$root\src\data\pek\PekFlightTransport.cs", "$root\src\data\pek\CapitalFlightApi.cs", "$source\Program.cs", "$source\BoardView.cs", "$source\BoardView.Hd.cs", "$source\BoardView.Saver.cs"

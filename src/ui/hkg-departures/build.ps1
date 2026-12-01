@@ -60,7 +60,7 @@ $framework = Split-Path -Parent $compiler
 $arguments = @(
     '/nologo', '/target:winexe', '/optimize+', '/platform:anycpu', '/warnaserror+', '/codepage:65001'
     "/out:$executable", "/main:$entryPoint", "/win32manifest:$manifest", "/win32icon:$iconFile"
-    "/reference:$framework\System.Net.Http.dll", "/reference:$framework\System.Web.Extensions.dll", "$shared\FlightDisplayRules.cs"
+    "/reference:$framework\System.Net.Http.dll", "/reference:$framework\System.Web.Extensions.dll", "$shared\FlightDisplayRules.cs", "$shared\PlaybackCadence.cs"
     "$source\Program.cs", "$source\BoardView.cs", "$root\src\data\hkg\FlightData.cs", "$shared\ScreenSaver.cs", "$shared\StatusFooterLayout.cs"
 )
 & (Join-Path $root 'tools\build\Invoke-CSharpCompiler.ps1') -Compiler $compiler -Destination $destination -Arguments $arguments

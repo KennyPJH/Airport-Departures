@@ -52,6 +52,7 @@ namespace PkxDepartures
         private XmnSnapshot snapshot, savedLiveSnapshot;
         private XmnFlight[] visibleFlights = new XmnFlight[0];
         private CancellationTokenSource request;
+        private readonly AirportBoards.PlaybackCadence playback = new AirportBoards.PlaybackCadence();
         private DateTime nextRefresh = DateTime.MinValue, nextPage = DateTime.MinValue;
         private bool active, failed, demo, paused, english;
         private int page, paintPage;
@@ -190,7 +191,9 @@ namespace PkxDepartures
             if (!active) return;
             DateTime now = DateTime.UtcNow;
             UpdateVisibleFlights();
-            if (!paused && visibleFlights.Length > 0 && now >= nextPage)
+            if (!paused && playback.Active)
+                playback.Tick(now, visibleFlights.Length > 0, TimeSpan.FromSeconds(12), 2, () => Turn(1), ToggleLanguage);
+            else if (!paused && visibleFlights.Length > 0 && now >= nextPage)
             {
                 if (english) Turn(1);
                 ToggleLanguage();
@@ -299,9 +302,16 @@ namespace PkxDepartures
             Activate(true);
         }
 
+        internal void ConfigurePlayback(int pageSeconds, int languageSeconds)
+        {
+            playback.Configure(pageSeconds, languageSeconds);
+            nextPage = DateTime.UtcNow.AddSeconds(12);
+        }
+
         internal void TogglePause()
         {
             paused = !paused;
+            playback.Reset();
             nextPage = DateTime.UtcNow.AddSeconds(12);
             Invalidate();
         }
@@ -309,6 +319,7 @@ namespace PkxDepartures
         internal void ToggleLanguage()
         {
             english = !english;
+            playback.ResetLanguage();
             nextPage = DateTime.UtcNow.AddSeconds(12);
             Invalidate();
         }
@@ -316,6 +327,7 @@ namespace PkxDepartures
         internal void Turn(int direction)
         {
             page = (page + direction + PageGroups) % PageGroups;
+            playback.ResetPage();
             nextPage = DateTime.UtcNow.AddSeconds(12);
             Invalidate();
         }

@@ -17,7 +17,9 @@ namespace PkxDepartures
         private List<FlapDeparture> hanedaSourceRows;
         private int hanedaPackedRows;
         private readonly List<HanedaLine> hanedaLines = new List<HanedaLine>();
-        private DateTimeOffset nextLanguage = DateTimeOffset.UtcNow.AddSeconds(12);
+        private const int DefaultLanguageSeconds = 12;
+        private int languageSeconds = DefaultLanguageSeconds;
+        private DateTimeOffset nextLanguage = DateTimeOffset.UtcNow.AddSeconds(DefaultLanguageSeconds);
         private int lastClockMinute = -1;
 
         private sealed class HanedaLine
@@ -87,7 +89,14 @@ namespace PkxDepartures
             }
             page = Math.Min(firstLine / PageSize, PageCount - 1);
         }
-        protected override int PageSeconds { get { return 15; } }
+        protected override int DefaultPageSeconds { get { return 15; } }
+
+        internal override void ConfigurePlayback(int page, int language)
+        {
+            base.ConfigurePlayback(page, language);
+            languageSeconds = language == 0 ? DefaultLanguageSeconds : language;
+            nextLanguage = DateTimeOffset.UtcNow.AddSeconds(languageSeconds);
+        }
 
         protected override int PageCount { get { return (HanedaPanelCount + PanelCount - 1) / PanelCount; } }
 
@@ -110,7 +119,7 @@ namespace PkxDepartures
         {
             hanedaSourceRows = null;
             hanedaJapanese = false;
-            nextLanguage = DateTimeOffset.UtcNow.AddSeconds(12);
+            nextLanguage = DateTimeOffset.UtcNow.AddSeconds(languageSeconds);
         }
 
         protected override void Render(Graphics g, Rectangle bounds)
@@ -129,7 +138,7 @@ namespace PkxDepartures
         internal void ToggleHanedaLanguage()
         {
             hanedaJapanese = !hanedaJapanese;
-            nextLanguage = DateTimeOffset.UtcNow.AddSeconds(12);
+            nextLanguage = DateTimeOffset.UtcNow.AddSeconds(languageSeconds);
             Invalidate();
         }
 

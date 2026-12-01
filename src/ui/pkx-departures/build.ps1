@@ -85,7 +85,7 @@ $resources += "/resource:$assets\fonts\shared-departures\Myanmar Text.gz,Pkx.Fon
 $arguments = @(
     '/nologo', '/target:winexe', '/optimize+', '/platform:anycpu', '/warnaserror+', '/codepage:65001'
     "/out:$executable", "/main:$entryPoint", "/win32manifest:$manifest", "/win32icon:$iconFile"
-    "/reference:$framework\System.Net.Http.dll", "/reference:$framework\System.Web.Extensions.dll", "$shared\FlightDisplayRules.cs"
+    "/reference:$framework\System.Net.Http.dll", "/reference:$framework\System.Web.Extensions.dll", "$shared\FlightDisplayRules.cs", "$shared\PlaybackCadence.cs"
     $defines
     $resources
     $sources

@@ -141,6 +141,8 @@ namespace ChnDepartures
                 }
                 if (!saverMode)
                 {
+                    var playback = ActivePlayback();
+                    if (!playback.IsDefault) ApplyPlayback(playback);
                     BuildIntegratedMenus();
                     UpdateIntegratedFooter();
                 }
@@ -231,6 +233,7 @@ namespace ChnDepartures
                     items.Add(Option(hours + " 小时", windowHours == hours, () => SelectIntegratedHours(hours)));
             });
             AddIntegratedSelector(Footer.Layouts, AddIntegratedLayouts);
+            integratedMenu.Items.Add(BuildPlaybackMenu());
             hostFull = Option("全屏", FullScreen, () => { ToggleFullScreen(); return Task.FromResult(0); });
             hostPin = Option("置顶", TopMost, () => { TopMost = !TopMost; UpdateIntegratedFooter(); return Task.FromResult(0); });
             if (Module != null)

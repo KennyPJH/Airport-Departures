@@ -50,6 +50,7 @@ namespace HkgDepartures
         private List<List<BoardRow>> pages = new List<List<BoardRow>>();
         private DateTimeOffset nextRefresh = DateTimeOffset.MinValue;
         private DateTimeOffset nextPage = DateTimeOffset.MaxValue;
+        private readonly AirportBoards.PlaybackCadence playback = new AirportBoards.PlaybackCadence();
         private DateTimeOffset? lastSuccess;
         private Rectangle normalBounds;
         private FormWindowState previousState;
@@ -171,7 +172,9 @@ namespace HkgDepartures
             RemoveExpiredDepartures();
             UpdateFooter();
             DateTimeOffset now = DateTimeOffset.UtcNow;
-            if (!paused && now >= nextPage)
+            if (!paused && playback.Active)
+                playback.Tick(now, pages.Count > 0, TimeSpan.FromSeconds(12), 2, () => MovePage(1), () => ShowLanguage(!english));
+            else if (!paused && now >= nextPage)
             {
                 if (english)
                     MovePage(1);
@@ -299,6 +302,12 @@ namespace HkgDepartures
                 panelOptions[index].Checked = panelCount == index + 1;
         }
 
+        internal void ConfigurePlayback(int pageSeconds, int languageSeconds)
+        {
+            playback.Configure(pageSeconds, languageSeconds);
+            nextPage = pages.Count > 0 ? DateTimeOffset.UtcNow.Add(TimeSpan.FromSeconds(12)) : DateTimeOffset.MaxValue;
+        }
+
         private void MovePage(int direction)
         {
             if (!refreshFailed && lastSuccess.HasValue)
@@ -307,7 +316,12 @@ namespace HkgDepartures
             int groupCount = Math.Max(1, (pages.Count + step - 1) / step);
             int nextGroup = (pageIndex / step + direction + groupCount) % groupCount;
             pageIndex = nextGroup * step;
-            ShowLanguage(false);
+            if (playback.Active)
+            {
+                playback.ResetPage();
+                RenderBoard();
+            }
+            else ShowLanguage(false);
         }
 
         private void SetPanelCount(int count)
@@ -337,6 +351,7 @@ namespace HkgDepartures
         private void TogglePause()
         {
             paused = !paused;
+            playback.Reset();
             nextPage = DateTimeOffset.UtcNow.AddSeconds(12);
             UpdateFooter();
         }
@@ -350,6 +365,7 @@ namespace HkgDepartures
         private void ShowLanguage(bool inEnglish)
         {
             english = inEnglish;
+            playback.ResetLanguage();
             if (pages.Count > 0)
                 nextPage = DateTimeOffset.UtcNow.AddSeconds(12);
             SetLabels();

@@ -29,7 +29,8 @@ namespace PkxDepartures
         private const int RowDelayMilliseconds = 18;
         private const int PanelDelayMilliseconds = 44;
         private const int RefreshSeconds = 60;
-        private const int PageSeconds = 30;
+        private const int DefaultPageSeconds = 30;
+        private int pageSeconds = DefaultPageSeconds;
         private const string Alphabet = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789*-.:'/,()+&";
         private const int FlightWidth = 9;
         private const int DestinationWidth = 20;
@@ -230,12 +231,18 @@ namespace PkxDepartures
             }
         }
 
+        internal void ConfigurePlayback(int seconds)
+        {
+            pageSeconds = seconds == 0 ? DefaultPageSeconds : seconds;
+            nextPage = DateTimeOffset.UtcNow.AddSeconds(pageSeconds);
+        }
+
         public Task TickAsync()
         {
             var now = DateTimeOffset.UtcNow;
             if (active && !Paused && CanTurn)
             {
-                if (nextPage == DateTimeOffset.MaxValue) nextPage = now.AddSeconds(PageSeconds);
+                if (nextPage == DateTimeOffset.MaxValue) nextPage = now.AddSeconds(pageSeconds);
                 else if (now >= nextPage) Turn(1);
             }
             else nextPage = DateTimeOffset.MaxValue;
@@ -304,7 +311,7 @@ namespace PkxDepartures
         {
             if (!CanTurn) return;
             page = (page + direction + PageCount) % PageCount;
-            nextPage = DateTimeOffset.UtcNow.AddSeconds(PageSeconds);
+            nextPage = DateTimeOffset.UtcNow.AddSeconds(pageSeconds);
             Present();
         }
 

@@ -72,7 +72,15 @@ namespace PkxDepartures
         internal DateTimeOffset? Updated { get; private set; }
         internal ItamiLayout LayoutMode { get; private set; }
         internal int WindowHours { get; private set; }
-        protected virtual int PageSeconds { get { return 30; } }
+        private int pageSeconds;
+        protected virtual int DefaultPageSeconds { get { return 30; } }
+        private int PageSeconds { get { return pageSeconds == 0 ? DefaultPageSeconds : pageSeconds; } }
+
+        internal virtual void ConfigurePlayback(int page, int language)
+        {
+            pageSeconds = page;
+            nextPage = DateTimeOffset.UtcNow.AddSeconds(PageSeconds);
+        }
         protected int PanelCount { get { return LayoutMode == ItamiLayout.Single ? 1 : 2; } }
         protected int PageSize { get { return rowsPerPanel * PanelCount; } }
         protected virtual int PageCount { get { return Math.Max(1, (flights.Count + PageSize - 1) / PageSize); } }

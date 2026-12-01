@@ -43,6 +43,14 @@ namespace PkxDepartures
             footer.Hide();
         }
 
+        internal void ConfigureIntegratedPlayback(int pageSeconds, int languageSeconds)
+        {
+            if (showXmn) xmn.ConfigurePlayback(pageSeconds, languageSeconds);
+            else if (showFra) fra.ConfigurePlayback(pageSeconds);
+            else if (ShowHaneda) haneda.ConfigurePlayback(pageSeconds, languageSeconds);
+            else if (showItami) itamiBoard.ConfigurePlayback(pageSeconds, languageSeconds);
+        }
+
         internal void ChangeIntegratedLayout(DisplayLayout layout, int portraitPanels)
         {
             SelectLayout(layout);

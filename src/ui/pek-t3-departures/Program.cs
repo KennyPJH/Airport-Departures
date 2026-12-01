@@ -59,6 +59,7 @@ namespace PekDepartures
         private List<List<BoardRow>> internationalPages = new List<List<BoardRow>>();
         private DateTimeOffset nextRefresh = DateTimeOffset.MinValue;
         private DateTimeOffset nextPage = DateTimeOffset.MaxValue;
+        private readonly AirportBoards.PlaybackCadence playback = new AirportBoards.PlaybackCadence();
         private DateTimeOffset? lastSuccess;
         private int consecutiveFailures;
         private bool initialUpdatePending = true;
@@ -251,7 +252,9 @@ namespace PekDepartures
             board.Invalidate();
 #endif
             DateTimeOffset now = DateTimeOffset.UtcNow;
-            if (!paused && now >= nextPage)
+            if (!paused && playback.Active)
+                playback.Tick(now, HasFlights, TimeSpan.FromSeconds(12), InternationalPanels > 0 ? 3 : 2, () => MovePage(1), CycleLanguage);
+            else if (!paused && now >= nextPage)
             {
                 if (english && !nativeLanguage && InternationalPanels > 0)
                     ShowNativeLanguage();
@@ -460,6 +463,12 @@ namespace PekDepartures
             }
         }
 
+        internal void ConfigurePlayback(int pageSeconds, int languageSeconds)
+        {
+            playback.Configure(pageSeconds, languageSeconds);
+            nextPage = HasFlights ? DateTimeOffset.UtcNow.Add(TimeSpan.FromSeconds(12)) : DateTimeOffset.MaxValue;
+        }
+
         private void MovePage(int direction)
         {
             if (!refreshFailed && lastSuccess.HasValue)
@@ -468,7 +477,12 @@ namespace PekDepartures
             int internationalGroups = PageGroups(internationalPages, InternationalPanels);
             domesticPage = (domesticPage + direction + domesticGroups) % domesticGroups;
             internationalPage = traffic == Traffic.Both ? domesticPage : (internationalPage + direction + internationalGroups) % internationalGroups;
-            ShowLanguage(false);
+            if (playback.Active)
+            {
+                playback.ResetPage();
+                RenderBoard(true);
+            }
+            else ShowLanguage(false);
         }
 
         private void SetTraffic(Traffic mode)
@@ -514,6 +528,7 @@ namespace PekDepartures
         private void TogglePause()
         {
             paused = !paused;
+            playback.Reset();
             nextPage = DateTimeOffset.UtcNow.AddSeconds(12);
             UpdateFooter();
         }
@@ -527,6 +542,7 @@ namespace PekDepartures
         private void ShowLanguage(bool inEnglish, bool slide = true)
         {
             english = inEnglish;
+            playback.ResetLanguage();
             nativeLanguage = false;
             if (HasFlights)
                 nextPage = DateTimeOffset.UtcNow.AddSeconds(12);
@@ -538,6 +554,7 @@ namespace PekDepartures
         {
             english = true;
             nativeLanguage = true;
+            playback.ResetLanguage();
             nextPage = DateTimeOffset.UtcNow.AddSeconds(12);
             SetLabels();
             RenderBoard(true);

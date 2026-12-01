@@ -13,7 +13,7 @@ $data = Join-Path $assets 'data'
 $xmn = Join-Path $assets 'ui\xmn'
 $hostSources = @("$ui\shared\Program.cs", "$ui\can-fids\BoardView.cs", "$ui\can-fids\BoardView.Hd.cs",
     "$ui\can-fids\BoardView.Saver.cs", "$shared\BoardPages.cs", "$shared\ScriptText.cs")
-$coreSources = @("$feeds\can\FlightData.cs", "$feeds\can\DestinationResolver.cs", "$feeds\xmn\XmnFeed.cs",
+$coreSources = @("$shared\legacy\PlaybackCadence.cs", "$feeds\can\FlightData.cs", "$feeds\can\DestinationResolver.cs", "$feeds\xmn\XmnFeed.cs",
     "$feeds\xmn\XmnDisplayData.cs", "$feeds\fra\FraFeed.cs", "$feeds\fra\FraRules.cs", "$feeds\shared\ItamiSources.cs",
     "$feeds\shared\BeijingFeed.cs", "$feeds\pek\BeijingFeed.Capital.cs", "$feeds\pek\CapitalFlightApi.cs",
     "$feeds\pkx\BeijingFeed.Daxing.cs", "$feeds\pkx\DaxingFlightApi.cs", "$feeds\hnd\HanedaFeed.cs", "$feeds\itm\ItamiFeed.cs",

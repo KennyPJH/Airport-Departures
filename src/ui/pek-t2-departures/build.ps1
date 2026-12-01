@@ -70,7 +70,7 @@ foreach ($family in @('Arial','Microsoft YaHei')) {
 $arguments = @(
     '/nologo', '/target:winexe', '/optimize+', '/platform:anycpu', '/warnaserror+', '/codepage:65001', '/define:PEK_HD,PEK_RENDER,PEK_T2', '/main:PekT2Departures.Program'
     "/out:$executable", "/win32manifest:$source\app.manifest", "/win32icon:$iconFile"
-    "/reference:$framework\System.Net.Http.dll", "/reference:$framework\System.Web.Extensions.dll", "$shared\FlightDisplayRules.cs"
+    "/reference:$framework\System.Net.Http.dll", "/reference:$framework\System.Web.Extensions.dll", "$shared\FlightDisplayRules.cs", "$shared\PlaybackCadence.cs"
     $resources
     "$root\src\data\pek\PekFlightTransport.cs", "$root\src\data\pek\CapitalFlightApi.cs", "$source\Program.cs", "$source\BoardView.cs", "$source\BoardView.Hd.cs", "$source\BoardView.Saver.cs"
     "$root\src\data\pek\FlightData.cs", "$source\DisplayFonts.cs", "$root\src\data\pek\AirportFeed.cs", "$source\GateDistances.cs", "$source\AirlineBadges.cs"

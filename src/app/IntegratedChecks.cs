@@ -461,6 +461,7 @@ namespace ChnDepartures
                     window.windowHours == 24 && window.screenLayout == DisplayLayout.Single,
                     style.Key + " follows the airport and terminal while retaining the display choices");
                 CheckMenu(window);
+                CheckPlaybackMenu(window);
                 foreach (var items in new[] { window.Footer.Flights.DropDownItems,
                     ((ToolStripMenuItem)window.integratedMenu.Items[1]).DropDownItems,
                     window.Footer.Categories.DropDownItems, ((ToolStripMenuItem)window.integratedMenu.Items[3]).DropDownItems })
@@ -748,6 +749,40 @@ namespace ChnDepartures
                 }
             }
             await window.SelectIntegratedLayout(DisplayLayout.Single);
+        }
+
+        private static void CheckPlaybackMenu(MainWindow window)
+        {
+            var playback = window.integratedMenu.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == "自动播放");
+            var page = (ToolStripMenuItem)playback.DropDownItems[0];
+            var language = (ToolStripMenuItem)playback.DropDownItems[1];
+            var defaultPage = (ToolStripMenuItem)page.DropDownItems[0];
+            var defaultLanguage = (ToolStripMenuItem)language.DropDownItems[0];
+            Require(defaultPage.Checked && defaultLanguage.Checked, "Playback starts with each style's defaults");
+            page.DropDownItems.OfType<ToolStripMenuItem>().Single(item => item.Text == "20 秒").PerformClick();
+            Require(window.ActivePlayback().Page == 20 && !defaultPage.Checked, "Page interval changes from the menu");
+            if (language.Enabled)
+            {
+                language.DropDownItems.OfType<ToolStripMenuItem>().Single(item => item.Text == "5 秒").PerformClick();
+                Require(window.ActivePlayback().Page == 20 && window.ActivePlayback().Language == 5 && !defaultLanguage.Checked,
+                    "Language interval is independent of the page choice");
+                if (window.styleId == "FIDS-4")
+                {
+                    var board = (HanedaBoard)window.integratedFids.IntegratedBoard;
+                    var due = (DateTimeOffset)AirportModule.Get(board, "nextLanguage");
+                    Require((due - DateTimeOffset.UtcNow).TotalSeconds > 4 &&
+                        (due - DateTimeOffset.UtcNow).TotalSeconds <= 5, "Haneda schedules the selected five-second language interval");
+                    var japanese = (bool)AirportModule.Get(board, "hanedaJapanese");
+                    AirportModule.Call(board, "TickClock", due.AddMilliseconds(-1));
+                    Require((bool)AirportModule.Get(board, "hanedaJapanese") == japanese, "Haneda keeps the language before its deadline");
+                    AirportModule.Call(board, "TickClock", due);
+                    Require((bool)AirportModule.Get(board, "hanedaJapanese") != japanese, "Haneda cycles at the language deadline");
+                }
+                defaultLanguage.PerformClick();
+            }
+            else Require(window.styleId == "FIDS-2" || window.styleId == "FIDS-3", "Only the bilingual split-flap styles omit automatic language cycling");
+            defaultPage.PerformClick();
+            Require(window.ActivePlayback().IsDefault, "Both playback intervals can be restored to defaults");
         }
 
         private static void CheckMenu(MainWindow window)
