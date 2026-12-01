@@ -1,4 +1,4 @@
-# Airport-Departures · 机场航站楼出发航班实时大屏
+# Airport-Departures 1.2.0 · 机场航站楼出发航班实时大屏
 
 把机场航站楼里的出发航班大屏带到 Windows 桌面。
 
