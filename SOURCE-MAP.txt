@@ -2,29 +2,34 @@
 
 整合版
 AirportCatalog.cs：机场、航站楼和航班类型目录、默认入口、统一机场名称。
-AirportModule.cs：嵌入模块加载及原独立窗口的适配；移除国内国际混合模式。
+AirportModule.cs：从运行目录加载机场 DLL，适配原独立窗口。
+FidsModuleLoader.cs：解析厦门、法兰克福 T1、伊丹、羽田及 Fids.Core 的程序集引用。
 MainWindow.cs、UnifiedFooter.cs：统一窗口、底栏、选项、快捷键、显示屏数和全屏。
 IntegratedWindow.cs、IntegratedFeeds.cs：统一版式、机场与航站楼选择，连接各机场数据。
 FidsDisplay.cs：将 FIDS 版式及其右键菜单命令接入统一窗口。
 ChnScreenSaver.cs、SaverOptions.cs、SaverProfiles.cs：14 项轮播与按显示器配置的独立航显。
 AirlineLogoCatalog.cs、AirlineLogoChecks.cs：共享圆徽章、方标和伊丹标牌的图鉴与回归检查。
-DisplayFonts.cs：底栏字体内嵌。
+DisplayFonts.cs：底栏字体的运行时加载。
 ChnChecks.cs、IntegratedChecks.cs、ChnSaverChecks.cs：原版模块、统一窗口与屏保行为检查。
-build.ps1：将独立模块EXE以资源方式嵌入主程序。
+build-all.ps1：构建主程序、屏保及外部机场模块，整理共享运行资源。
 
-每个机场目录均保留 Program.cs 和 build.ps1。
+src/ui 按版式分目录，原版模块的 Program.cs 和 build.ps1 随对应版式放置。src/data 按机场 IATA 代码分目录，白云和首都各自合并数据源实现，以航站楼区分查询或筛选范围。
 HKG：BoardView.cs为完整界面；FlightData.cs为HTTP读取、字段解析和分页。
-PEK T2/T3：BoardView*.cs、TextLayout.cs为布局与动画；AirportFeed.cs和FlightData.cs为解析；shared-departures/PekFlightTransport.cs为HTTP读取及逐日缓存。
+PEK T2/T3：界面分别在 pek-t2-departures 和 pek-t3-departures，BoardView*.cs、TextLayout.cs为布局与动画；AirportFeed.cs和FlightData.cs为解析；src/data/pek/PekFlightTransport.cs为共用 HTTP 读取及逐日缓存。
 PKX：BoardView.cs、BoardView.Hd.cs、BoardView.Saver.cs为界面、时钟和缓存动画；FlightData.cs为读取和数据模型。
 CAN T2/T3：BoardView*.cs为界面动画；BoardPages.cs为分页；FlightData.cs为数据请求解析；DestinationResolver.cs为新目的地的在线解析；AirlineAlliances.cs为联盟显示规则。
-XMN：XmnBoard*.cs为横/竖屏、翻页、背景与状态滚动；XmnFeed.cs为官网抓取解析和航站楼筛选；航司圆徽取自共享 AirlineLogos.cs。
-fids-desktop/src/can-t2-departures：整合版厦门、法兰克福 T1 和伊丹版式，以及 FRA、HND、ITM 数据读取。
-fids-desktop/src/shared-departures：共享航司标志、目的地和状态字典。
+XMN：XmnBoard*.cs 为横屏、竖屏和分页；XmnFeed.cs为官网抓取解析和航站楼筛选；航司圆徽取自共享 AirlineLogos.cs。
+其他 UI 目录：xmn-departures（厦门 FIDS，主程序与屏保共用）、fra-departures（法兰克福 T1）、itm-departures（伊丹）、hnd-departures（羽田）和 can-fids（旧 FIDS 白云版式）。
+src/ui/shared：共用窗口宿主及独立 FIDS 构建所用的图标和清单。
+src/data/shared：跨机场数据源选择、共用航班模型，以及独立 FIDS 使用的通用 HTTP 重试逻辑。
+src/shared：共享 Logo 渲染、字体、语言、显示设置和运行时资源索引。
+tools/build/compiler-inputs.ps1：按宿主、共有代码和版式划分的编译输入清单。tools/build/build-fids-module.ps1 构建各 FIDS DLL 及其资源索引。
+tools/legacy-fids：旧版 FIDS 独立构建及诊断入口。
 
 资源与依赖
-fonts/*.gz：原程序使用的压缩字体，编译时作为资源嵌入。
-logos、symbols、alliances、xmn-assets：界面图案和航司/联盟标志。
-*.tsv：机场名称、目的地当地语言与状态翻译。
-从源码构建时须保留 work、fids-desktop 和 docs 目录。各模块交叉引用字体、图标和字典。
+assets/fonts：字体文件。
+assets/logos、assets/ui：航司/联盟标志和界面图片。
+assets/data：机场名称、目的地当地语言和状态翻译。
+构建时保留 src、tools、assets 和 docs 目录。
 
 所有编译脚本根据自身所在目录定位依赖，不依赖开发者机器的盘符或用户目录。
