@@ -1,12 +1,8 @@
-1.0.6 validation: PASS
-UL official symbol and oneworld images render without placeholders.
-Current CAN T3 module is embedded in both integrated EXE and SCR.
-Renamed application passes seven-module/fourteen-category UI checks, footer checks, and fourteen-item screensaver round and transition checks.
-The extracted GitHub source package is compiled and checked separately before release.
+Airport-Departures 1.2.1
 
-Local integration validation, 2026-11-30: PASS
-Source-only checkout builds the desktop executable and screensaver without the optional local Univers font.
-Integrated checks cover nine layouts, the shared context menu, independent data and terminal choices,
-the original 14-item screensaver cycle, and independent per-monitor configurations.
-The logo catalog matches a fresh render of the 167-carrier library.
-Standalone FIDS destination, Xiamen, Frankfurt, Itami, and desktop/screensaver settings checks pass.
+Run build-all.ps1 -Check to build and exercise the desktop and screensaver package.
+The offline checks verify module versions and hashes against modules.tsv, cover
+all ten desktop styles, independent sources and terminals, shared airline logos,
+and the 14-item screensaver rotation plus per-monitor configuration.
+
+Detailed results are generated under outputs/airport-departures/validation/.

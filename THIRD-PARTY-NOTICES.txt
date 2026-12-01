@@ -11,12 +11,12 @@
 2. 字体
 为完整还原现有UI，本包保留了当前模块使用的原始压缩字体资源，包括思源黑体、Roboto、HarmonyOS字体、Helvetica Neue及Windows字体。
 思源黑体和Roboto的已有OFL许可文本保留在 licenses。
-法兰克福 T1 使用 Univers LT Std 57 Condensed（UniversLTStd-Cn.otf）。字体内署名为 Adobe Systems Incorporated 和 Heidelberger Druckmaschinen AG，构建时作为资源嵌入 EXE 和 SCR。公开再分发授权尚未核实。
+法兰克福 T1 使用 Univers LT Std 57 Condensed（UniversLTStd-Cn.otf）。字体内署名为 Adobe Systems Incorporated 和 Heidelberger Druckmaschinen AG，整合版通过 resources/FRA_T1.tsv 从运行目录的 assets/fonts 加载。公开再分发授权尚未核实。
 其他字体仍受其各自字体许可约束，本项目不重新授权字体；本包未确认所有字体独立公开再分发的授权。
 若准备公开发布，应按持有的授权处理对应字体，或替换成允许再分发、嵌入的字体，并修改 DisplayFonts.cs 及编译脚本。
 
 3. 航司、航空联盟及机场图片
-羽田短牌使用项目既有伊丹素材、机场官网用图、航司发布的标志与 VI 组合及行业协会资料。逐项来源见 fids-desktop/src/can-t2-departures/haneda-assets/sources.tsv。
+羽田短牌使用项目既有伊丹素材、机场官网用图、航司发布的标志与 VI 组合及行业协会资料。逐项来源见 assets/logos/haneda-assets/sources.tsv。
 标志、背景和图片仍属于各自权利人。包含用户提供及原有项目沿用的素材；部分素材的完整逐项出处未记录。
 本包不授予商标权或标志素材的独立再分发权，也不对这些素材重新指定GPL或MIT许可。
 

@@ -34,4 +34,4 @@
 - BC 的现有伊丹横版仍使用原位图。圆标和方标已改用清晰矢量徽记。
 - 9G、GK、LA 的紧凑徽记在标准显示尺寸可辨认，放大查看时仍受原始图案像素限制。
 
-来源见 [共享素材说明](../fids-desktop/src/shared-departures/airline-assets/SOURCES.txt)、[伊丹素材来源表](../fids-desktop/src/can-t2-departures/itami-assets/sources.tsv) 和 [航司 Logo 图鉴](airline-logo-catalog.html)。
+来源见 [共享素材说明](../assets/logos/shared/SOURCES.txt)、[伊丹素材来源表](../assets/logos/itami-assets/sources.tsv) 和 [航司 Logo 图鉴](airline-logo-catalog.html)。
