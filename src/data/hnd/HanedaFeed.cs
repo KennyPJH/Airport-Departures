@@ -178,6 +178,8 @@ namespace PkxDepartures
                 foreach (var city in list.items.Where(g => g != null && g.children != null).SelectMany(g => g.children))
                     if (city != null && !string.IsNullOrWhiteSpace(city.airportCode) && !string.IsNullOrWhiteSpace(city.text))
                         result[city.airportCode] = city.text;
+            if (language == "zh-Hans" && Lookup(result, "LAX") == "洛杉机")
+                result["LAX"] = "洛杉矶";
             return result;
         }
 
