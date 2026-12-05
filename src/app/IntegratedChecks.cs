@@ -253,7 +253,7 @@ namespace ChnDepartures
             }
         }
 
-        private static void CheckCapitalEstimate()
+        private static void CheckCapitalEstimate(string output)
         {
             var assembly = AirportModule.AssemblyFor("PEK_T3");
             var rawType = assembly.GetType("PekFlightNetwork.PekFlight", true);
@@ -282,6 +282,7 @@ namespace ChnDepartures
                 Require(IntegratedFeeds.Value(converted, "StatusKey") == "estimated" &&
                     IntegratedFeeds.Value(converted, "EstimatedTime") == "17:00",
                     "PEK's combined estimate and status cell is preserved");
+                CheckCapitalEstimateLayout(assembly, converted, output);
 
                 rawType.GetProperty("plan_dep_time").SetValue(raw, "2026-12-01 17:00", null);
                 native = ((IList)AirportModule.Call(feed, "Parse", entries))[0];
@@ -294,6 +295,33 @@ namespace ChnDepartures
                 native = ((IList)AirportModule.Call(feed, "Parse", entries))[0];
                 flight = (FlapDeparture)convertNative.Invoke(null, new[] { native, "T3" });
                 Require(flight.RemarksEnglish == "Boarding", "PEK operational status remains in remarks");
+            }
+        }
+
+        private static void CheckCapitalEstimateLayout(System.Reflection.Assembly assembly, object flight, string output)
+        {
+            var row = Activator.CreateInstance(assembly.GetType("PekDepartures.BoardRow", true), true);
+            AirportModule.Set(row, "Flight", flight);
+            using (var module = new AirportModule("PEK_T3", true))
+            {
+                var board = module.Board;
+                int left = (int)(float)AirportModule.Get(board, "StatusX");
+                int right = (int)(float)AirportModule.Get(board, "PanelWidth") - 28;
+                float height = (float)AirportModule.Get(board, "RowHeight");
+                foreach (bool english in new[] { false, true })
+                using (var image = new Bitmap(right, (int)Math.Ceiling(height)))
+                {
+                    using (var graphics = Graphics.FromImage(image))
+                        AirportModule.Call(board, "DrawRow", graphics, row, 0f, english, 0L);
+                    var ink = (from x in Enumerable.Range(left, right - left)
+                               from y in Enumerable.Range(0, image.Height)
+                               where image.GetPixel(x, y).R > 128
+                               select new Point(x, y)).ToArray();
+                    Require(ink.Length > 0 && ink.Max(p => p.X) - ink.Min(p => p.X) > 100 &&
+                        ink.All(p => Math.Abs(p.Y - height / 2f) < 22f),
+                        "PEK T3 estimate label and time share one centered line (English=" + english + ")");
+                    image.Save(Path.Combine(output, english ? "pek-t3-estimate-en.png" : "pek-t3-estimate-zh.png"));
+                }
             }
         }
 
@@ -397,7 +425,7 @@ namespace ChnDepartures
             CheckHanedaTimeColumns(output);
             CheckHanedaBadgeAlignment(output);
             CheckFraGateCells(output);
-            CheckCapitalEstimate();
+            CheckCapitalEstimate(output);
             await CheckItamiPageTurns(output);
             await CheckItamiSourceChanges();
             CheckHongKongFlightNumbers();

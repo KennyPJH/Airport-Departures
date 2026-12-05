@@ -23,6 +23,7 @@ namespace PekDepartures
         private const float DestinationX = 350f;
         private const float GateX = 660f;
         private const float StatusX = 780f;
+        private const float RightTextInset = 5f;
         private const float FontSize = 31f;
         private static readonly Color FrameColor = Color.FromArgb(9, 10, 12);
         private static readonly Brush Surface = new SolidBrush(Color.FromArgb(30, 32, 31));
@@ -87,9 +88,11 @@ namespace PekDepartures
             var area = new RectangleF(StatusX, y, PanelWidth - StatusX - 28, RowHeight);
             if (flight.StatusKey == "estimated" && !string.IsNullOrEmpty(flight.EstimatedTime))
             {
+                const float gap = 8f;
+                float timeWidth = GetTextLayout(g, flight.EstimatedTime, yahei).Ink.Width;
                 DrawStatus(g, DestinationNames.Status(locale, "estimated"), statusSmall, TextColor,
-                    new RectangleF(area.X, y + 2, area.Width, RowHeight / 2 - 2), scrollStart);
-                DrawRight(g, flight.EstimatedTime, yahei, new RectangleF(area.X, y + RowHeight / 2, area.Width, RowHeight / 2 - 3));
+                    new RectangleF(area.X, area.Y, area.Width - timeWidth - gap - RightTextInset, area.Height), scrollStart);
+                DrawRight(g, flight.EstimatedTime, yahei, area);
             }
             else if (flight.StatusKey == "cancelled")
                 DrawCancellation(g, status, area, scrollStart);
@@ -144,7 +147,7 @@ namespace PekDepartures
             var layout = GetTextLayout(g, text, font);
             var state = g.Save();
             g.SetClip(area, System.Drawing.Drawing2D.CombineMode.Intersect);
-            DrawRun(g, text, font, color ?? TextColor, area, area.Right - layout.Ink.Right - 5, layout.Width);
+            DrawRun(g, text, font, color ?? TextColor, area, area.Right - layout.Ink.Right - RightTextInset, layout.Width);
             g.Restore(state);
         }
 
