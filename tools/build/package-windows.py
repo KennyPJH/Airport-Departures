@@ -15,7 +15,7 @@ for name in ("result.txt", "saver-result.txt"):
     assert (verified / name).read_text(encoding="utf-8-sig").startswith("PASS:"), name
 
 files = {name: root / name for name in (
-    "run.cmd", "install-saver.cmd", "preview-saver.cmd", "THIRD-PARTY-NOTICES.txt",
+    "run.cmd", "install-saver.cmd", "uninstall-saver.cmd", "preview-saver.cmd", "THIRD-PARTY-NOTICES.txt",
 )}
 for source in (root / "licenses").glob("*.txt"):
     files[source.relative_to(root).as_posix()] = source
@@ -38,6 +38,7 @@ Windows 10/11 · .NET Framework 4.8
 双击 preview-saver.cmd 试运行屏保。
 把解压后的目录放在固定位置，再双击 install-saver.cmd 安装屏保。
 在 Windows 屏保设置中设置等待时间。点击「设置」可为每块显示器选择轮播或独立航显。
+卸载屏保时，先关闭 Windows 屏保设置，再双击 uninstall-saver.cmd。桌面程序和逐屏配置保留。
 
 源码和使用说明
 https://github.com/KennyPJH/Airport-Departures

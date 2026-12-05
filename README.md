@@ -83,6 +83,12 @@
 
 点击 Windows 屏保窗口中的「预览」，或双击 `preview-saver.cmd`，可立即全屏测试。移动鼠标或按键即可退出。若预览正常但空闲时看不到屏保，检查 Windows 的关闭显示器和睡眠时间是否早于屏保的「等待」时间。移动或升级解压目录后，从新位置重新运行 `install-saver.cmd`。
 
+### 卸载屏保
+
+先关闭 Windows 的「屏幕保护程序设置」窗口，再双击 `uninstall-saver.cmd`。脚本清除当前用户的 Airport-Departures 屏保登记，并关闭该屏保的空闲启动。重新打开 Windows 屏保设置即可刷新列表。桌面程序、运行资源和逐屏配置保留。
+
+如果曾手动把 `Airport-Departures.scr` 复制到 Windows 或 System32 目录，Windows 仍可从该目录找到它。请移除当时手动复制的那份文件，再重新打开设置。
+
 ### 轮播顺序
 
 选择轮播的显示器同步按以下顺序循环：

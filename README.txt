@@ -58,3 +58,4 @@ Airport-Departures.scr 为 Windows 屏幕保护程序，使用与桌面程序同
 屏保代码：src\app\ChnScreenSaver.cs；检查：ChnSaverChecks.cs。
 
 安装屏保：将整个运行目录放在固定位置，双击 install-saver.cmd，或右键单击运行目录中的 Airport-Departures.scr 并选择安装。打开 Windows 屏保设置后设置等待时间并应用。
+卸载屏保：关闭 Windows 屏幕保护程序设置，双击 uninstall-saver.cmd，再重新打开设置。保留桌面程序及逐屏配置。
