@@ -42,7 +42,7 @@ namespace ChnDepartures
         {
             Assembly result;
             if (Loaded.TryGetValue(id, out result)) return result;
-            result = Assembly.LoadFrom(PathFor(id));
+            result = Assembly.Load(new AssemblyName(id));
             Loaded.Add(id, result);
             return result;
         }

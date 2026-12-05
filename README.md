@@ -1,8 +1,10 @@
-# Airport-Departures 1.2.2 · 机场航站楼出发航班实时大屏
+# Airport-Departures 1.2.3 · 机场航站楼出发航班实时大屏
 
 把机场航站楼里的出发航班大屏带到 Windows 桌面。
 
 **Airport-Departures** 是一款面向航空爱好者的 Windows 航班显示程序，提供多座机场的实时出发航班信息，界面参考各机场的航显样式。可以作为桌面窗口使用，也可以全屏展示，或用作自动轮播的 Windows 屏幕保护程序。
+
+**1.2.3** 修复 Windows 发布包的模块加载问题，主程序和屏保随包提供 DLL 探测配置。羽田简体中文名称修正为「洛杉矶」。
 
 **1.2.2** 主程序可按版式分别设置自动翻页和语言切换间隔。羽田版式的 SAS 短标使用矢量字标重制。
 
@@ -40,7 +42,7 @@
 
 ## 下载与运行
 
-1.2.2 的 Windows 包文件名为 `Airport-Departures-Windows-1.2.2.zip`。可使用 Windows 包或按下文从源码构建。
+1.2.3 的 Windows 包文件名为 `Airport-Departures-Windows-1.2.3.zip`。可使用 Windows 包或按下文从源码构建。
 
 1. 双击 `run.cmd` 启动 Airport-Departures。要查看羽田航班，在「机场 / 数据源」中选择「东京 · 羽田机场」。
 2. 从底栏或右键菜单先选机场，再按需选择航站楼。切换机场会自动选用对应版式。首都机场默认 T3，白云机场默认 T2，改选具体航站楼会切换版式，选择「全部」则沿用当前版式。也可单独调整 UI 版式、航班类别、时间窗和屏幕布局。
@@ -50,7 +52,7 @@
 
 桌面和独立屏保均可选「24 小时」，按当前时间向后滚动，跨午夜时显示数据源已公布的次日航班。
 
-程序适用于 **Windows 10/11、.NET Framework 4.8**，实时航班查询需要联网。解压或移动时请保留整个运行目录。桌面程序与屏保共用同级的 `modules/`、`resources/` 和 `assets/`，包含厦门的 Roboto Black 与法兰克福 T1 的 Univers LT Std 57 Condensed。
+程序适用于 **Windows 10/11、.NET Framework 4.8**，实时航班查询需要联网。解压或移动时请保留整个运行目录。桌面程序与屏保共用同级的 `modules/`、`resources/` 和 `assets/`，并各自使用同名的 `.config` 文件定位 DLL，包含厦门的 Roboto Black 与法兰克福 T1 的 Univers LT Std 57 Condensed。
 
 ### 常用快捷键
 
@@ -103,7 +105,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 -Check
 ```
 
-检查构建还会生成 Airport-Checks.exe、测试资源索引和 validation/。Windows 运行包只保留常规启动入口及其资源。
+检查构建还会生成 Airport-Checks.exe、测试资源索引和 validation/。Windows 运行包可在检查通过后由 `python tools/build/package-windows.py 1.2.3` 生成，包含 EXE、SCR、配套配置及运行资源。
 
 构建使用 Windows PowerShell 与 .NET Framework C# 编译器，不需要安装 NuGet 依赖或 Visual Studio。请先确保 .NET Framework 4.8 可用。
 

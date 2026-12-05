@@ -21,7 +21,7 @@ namespace ChnDepartures
         {
             string name = new AssemblyName(args.Name).Name;
             return Modules.Contains(name) && File.Exists(AirportModule.PathFor(name))
-                ? AirportModule.AssemblyFor(name)
+                ? Assembly.LoadFrom(AirportModule.PathFor(name))
                 : null;
         }
 

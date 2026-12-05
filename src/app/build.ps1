@@ -68,4 +68,5 @@ if($Check){
     $arguments += "/resource:$root\docs\alliance-airline-coverage.tsv,Chn.LogoCatalog.Alliances"
 }
 & (Join-Path $root 'tools\build\Invoke-CSharpCompiler.ps1') -Compiler $compiler -Destination $output -Arguments $arguments -UseSharedRuntimeAssets
+Copy-Item -LiteralPath (Join-Path $source 'app.config') -Destination ($exe + '.config')
 Get-Item -LiteralPath $exe

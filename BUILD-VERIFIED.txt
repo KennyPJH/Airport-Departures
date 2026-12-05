@@ -1,4 +1,4 @@
-Airport-Departures 1.2.2
+Airport-Departures 1.2.3
 
 Run build-all.ps1 -Check to build and exercise the desktop and screensaver package.
 The offline checks verify module versions and hashes against modules.tsv, cover

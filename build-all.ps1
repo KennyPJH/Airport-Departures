@@ -54,6 +54,9 @@ try {
     $version = $fileVersion.ToString(3)
     Copy-Item -LiteralPath $exe -Destination (Join-Path $stage "Airport-Departures-$version.exe")
     Copy-Item -LiteralPath (Join-Path $stage 'Airport-Departures.scr') -Destination (Join-Path $stage "Airport-Departures-$version.scr")
+    foreach ($extension in 'exe','scr') {
+        Copy-Item -LiteralPath (Join-Path $stage "Airport-Departures.$extension.config") -Destination (Join-Path $stage "Airport-Departures-$version.$extension.config")
+    }
 
     if ($Check) {
         $test = Join-Path $stage 'Airport-Checks.exe'
