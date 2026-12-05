@@ -171,11 +171,11 @@ namespace ChnDepartures
 
         internal static DateTime BeijingTime() { return DateTime.UtcNow.AddHours(8); }
 
-        internal void EnterSaverMode()
+        internal void EnterSaverMode(Size renderSize)
         {
             saverMode = true;
             FullScreen = true; FormBorderStyle = FormBorderStyle.None; MinimumSize = Size.Empty;
-            Footer.Hide(); ShowInTaskbar = false; ClientSize = new Size(1920, 1080);
+            Footer.Hide(); ShowInTaskbar = false; ClientSize = renderSize;
             if (Module != null) Module.SetExpanded(true);
         }
 

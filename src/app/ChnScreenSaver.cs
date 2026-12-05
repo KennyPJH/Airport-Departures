@@ -56,10 +56,15 @@ namespace ChnDepartures
         private readonly bool testing;
         private readonly SaverProfiles profiles;
         private readonly Func<SaverTarget[]> detectDisplays;
-        readonly Timer timer=new Timer{Interval=33};readonly Stopwatch watch=Stopwatch.StartNew();
+        readonly Timer timer=new Timer{Interval=15};readonly Stopwatch watch=Stopwatch.StartNew();
         readonly Dictionary<string,SaverSurface> screens=new Dictionary<string,SaverSurface>();
         readonly Point cursor=Cursor.Position;
-        Bitmap frame=new Bitmap(1920,1080),outgoing;RoundTracker round=new RoundTracker();
+        private static readonly Size RotationAspect = new Size(16, 9);
+        private Bitmap frame, outgoing;
+        private Control rotationBoard;
+        private MethodInfo paintBoard;
+        private Rectangle dirtyFrame;
+        RoundTracker round=new RoundTracker();
         int selection;long selectedAt,transitionAt=-1000,scanAt;bool stopping;
         internal SaverSession(IntPtr parent, bool testing = false, SaverProfiles profiles = null, Func<SaverTarget[]> detectDisplays = null)
         {
@@ -82,10 +87,11 @@ namespace ChnDepartures
         internal void Advance()
         {
             if (!RotationActive) return;
-            foreach(var surface in screens.Values)surface.Outgoing=null;
-            if(outgoing!=null)outgoing.Dispose();outgoing=(Bitmap)frame.Clone();
+            ClearOutgoing();
+            outgoing = (Bitmap)frame.Clone();
             selection=(selection+1)%ChnScreenSaver.Order.Length;
             SelectRotationDisplay();
+            dirtyFrame = new Rectangle(Point.Empty, frame.Size);
             round=new RoundTracker();selectedAt=watch.ElapsedMilliseconds;transitionAt=selectedAt;
         }
 
@@ -105,6 +111,7 @@ namespace ChnDepartures
                 if (xiamen.English) xiamen.ToggleLanguage();
                 xiamen.SelectFilter((XmnFilter)Enum.Parse(typeof(XmnFilter), item.Filter));
                 xiamenTickAt = 0;
+                WatchRotationBoard(xiamen);
                 return;
             }
 
@@ -117,12 +124,38 @@ namespace ChnDepartures
             foreach(string name in new[]{"page","pageIndex","domesticPage","internationalPage"})AirportModule.Set(owner,name,0);
             if(m.Id=="HKG")AirportModule.Call(m.Window,"ShowLanguage",false);
             else AirportModule.Call(m.Window,"ShowLanguage",false,false);
-            source.EnterSaverMode();
+            source.EnterSaverMode(frame.Size);
+            WatchRotationBoard(m.Board);
+        }
+
+        private void WatchRotationBoard(Control board)
+        {
+            if (rotationBoard == board) return;
+            if (rotationBoard != null) rotationBoard.Invalidated -= RotationInvalidated;
+            rotationBoard = board;
+            paintBoard = board == null ? null : board.GetType().GetMethod("OnPaint", BindingFlags.Instance | BindingFlags.NonPublic);
+            if (rotationBoard != null) rotationBoard.Invalidated += RotationInvalidated;
+        }
+
+        private void RotationInvalidated(object sender, InvalidateEventArgs args)
+        {
+            var area = Rectangle.Intersect(args.InvalidRect, new Rectangle(Point.Empty, frame.Size));
+            if (area.Width > 0 && area.Height > 0)
+                dirtyFrame = dirtyFrame.IsEmpty ? area : Rectangle.Union(dirtyFrame, area);
+        }
+
+        private void ClearOutgoing()
+        {
+            foreach (var surface in screens.Values) surface.Outgoing = null;
+            if (outgoing != null) outgoing.Dispose();
+            outgoing = null;
         }
 
         private async void TickXiamen(XmnBoard board)
         {
             await board.TickAsync();
+            if (board == xiamen && frame != null)
+                dirtyFrame = new Rectangle(Point.Empty, frame.Size);
         }
         internal void Tick()
         {
@@ -139,26 +172,34 @@ namespace ChnDepartures
             var module = source == null ? null : source.Module;
             string state = xiamen != null ? xiamen.RotationState : module == null ? null : State(module, source.Selection);
             if(round.Observe(state)||(state==null&&now-selectedAt>45000))Advance();
-            module = source == null ? null : source.Module;
-            if (xiamen != null)
+            var updated = dirtyFrame;
+            dirtyFrame = Rectangle.Empty;
+            if (!updated.IsEmpty && rotationBoard != null)
             {
-                using (var graphics = Graphics.FromImage(frame)) xiamen.PaintFrame(graphics);
-            }
-            else if(module!=null)
-                using(var g=Graphics.FromImage(frame))
+                using (var graphics = Graphics.FromImage(frame))
+                using (var background = new SolidBrush(rotationBoard.BackColor))
                 {
-                    g.Clear(module.Board.BackColor);
-                    module.Board.GetType().GetMethod("OnPaint",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(
-                        module.Board,new object[]{new PaintEventArgs(g,new Rectangle(Point.Empty,frame.Size))});
+                    graphics.SetClip(updated);
+                    if (xiamen != null) xiamen.PaintFrame(graphics);
+                    else
+                    {
+                        graphics.FillRectangle(background, updated);
+                        paintBoard.Invoke(rotationBoard, new object[] { new PaintEventArgs(graphics, updated) });
+                    }
                 }
-            float progress=Math.Min(1,(watch.ElapsedMilliseconds-transitionAt)/650f);
-            if(progress>=1&&outgoing!=null){foreach(var surface in screens.Values)surface.Outgoing=null;outgoing.Dispose();outgoing=null;}
+            }
+
+            bool transitioning = outgoing != null;
+            if (!transitioning && updated.IsEmpty) return;
+            float progress = Math.Min(1, (watch.ElapsedMilliseconds - transitionAt) / 650f);
+            if (transitioning && progress >= 1) ClearOutgoing();
             foreach (var screen in screens.Values.Where(screen => screen.CustomDisplay == null))
             {
                 screen.Frame = frame;
                 screen.Outgoing = outgoing;
                 screen.Progress = progress;
-                screen.Invalidate();
+                if (transitioning) screen.Invalidate();
+                else screen.InvalidateFrame(updated);
             }
         }
 
@@ -191,11 +232,29 @@ namespace ChnDepartures
                 }
                 if (surface.Bounds != display.Bounds) surface.Bounds = display.Bounds;
             }
-            if (screens.Values.Any(screen => screen.CustomDisplay == null))
+            var renderSize = screens.Values.Where(screen => screen.CustomDisplay == null)
+                .Select(screen => SaverSurface.Fit(screen.ClientSize, RotationAspect).Size)
+                .Where(size => size.Width > 0 && size.Height > 0)
+                .OrderByDescending(size => size.Width).FirstOrDefault();
+            if (renderSize.IsEmpty)
             {
-                if (!RotationActive) StartRotation();
+                StopRotation();
+                return;
             }
-            else StopRotation();
+
+            if (frame == null || frame.Size != renderSize)
+            {
+                ClearOutgoing();
+                foreach (var screen in screens.Values) screen.Frame = null;
+                if (frame != null) frame.Dispose();
+                frame = new Bitmap(renderSize.Width, renderSize.Height);
+                if (source != null) source.EnterSaverMode(renderSize);
+                if (xiamen != null) xiamen.Size = renderSize;
+                dirtyFrame = new Rectangle(Point.Empty, renderSize);
+            }
+            if (!RotationActive) StartRotation();
+            if (screens.Values.Any(screen => screen.CustomDisplay == null && screen.Frame == null))
+                dirtyFrame = new Rectangle(Point.Empty, renderSize);
         }
 
         private void StartRotation()
@@ -210,20 +269,23 @@ namespace ChnDepartures
         private void StartLegacyDisplay(string id)
         {
             source = new MainWindow(testing, id);
-            source.EnterSaverMode();
+            source.EnterSaverMode(frame.Size);
             source.StartPosition = FormStartPosition.Manual;
             source.Location = new Point(-30000, -30000);
             source.Opacity = 0;
             source.Show();
             if (source.Module == null) source.SelectFlight(id);
-            source.EnterSaverMode();
+            source.EnterSaverMode(frame.Size);
+            WatchRotationBoard(source.Module.Board);
         }
 
         private void StopRotation()
         {
+            WatchRotationBoard(null);
             StopLegacyDisplay();
             StopXiamenDisplay();
-            if (outgoing != null) { outgoing.Dispose(); outgoing = null; }
+            ClearOutgoing();
+            if (frame != null) { frame.Dispose(); frame = null; }
         }
 
         private void StopLegacyDisplay()
@@ -242,7 +304,7 @@ namespace ChnDepartures
         }
 
         public bool PreFilterMessage(ref Message m){if(m.Msg==0x100||m.Msg==0x104||m.Msg==0x201||m.Msg==0x204||m.Msg==0x207||m.Msg==0x20A||m.Msg==0x20B||m.Msg==0x20E){ExitThread();return true;}return false;}
-        protected override void ExitThreadCore(){if(stopping)return;stopping=true;timer.Stop();Application.RemoveMessageFilter(this);if(parent==IntPtr.Zero)Cursor.Show();foreach(var s in screens.Values)s.Dispose();screens.Clear();StopRotation();timer.Dispose();frame.Dispose();base.ExitThreadCore();}
+        protected override void ExitThreadCore(){if(stopping)return;stopping=true;timer.Stop();Application.RemoveMessageFilter(this);if(parent==IntPtr.Zero)Cursor.Show();foreach(var s in screens.Values)s.Dispose();screens.Clear();StopRotation();timer.Dispose();base.ExitThreadCore();}
         [StructLayout(LayoutKind.Sequential)]struct NativeRect{internal int Left,Top,Right,Bottom;}
         [DllImport("user32.dll")]static extern bool GetClientRect(IntPtr hwnd,out NativeRect r);
         [DllImport("user32.dll")]static extern bool IsWindow(IntPtr hwnd);
@@ -260,7 +322,7 @@ namespace ChnDepartures
     {
         readonly IntPtr parent;internal Bitmap Frame,Outgoing;internal float Progress;
         internal MainWindow CustomDisplay { get; private set; }
-        internal SaverSurface(IntPtr parent){this.parent=parent;FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;AutoScaleMode=AutoScaleMode.None;DoubleBuffered=true;BackColor=Color.Black;if(parent==IntPtr.Zero)TopMost=true;else TopLevel=false;}
+        internal SaverSurface(IntPtr parent){this.parent=parent;FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;AutoScaleMode=AutoScaleMode.None;DoubleBuffered=true;ResizeRedraw=true;BackColor=Color.Black;if(parent==IntPtr.Zero)TopMost=true;else TopLevel=false;}
         internal void ShowProfile(SaverProfile profile, bool testing)
         {
             CustomDisplay = new MainWindow(testing: testing, integrated: true);
@@ -271,6 +333,57 @@ namespace ChnDepartures
         protected override bool ShowWithoutActivation{get{return true;}}
         protected override CreateParams CreateParams{get{var p=base.CreateParams;if(parent!=IntPtr.Zero){p.Parent=parent;p.Style=(p.Style&~unchecked((int)0x80000000))|0x40000000;}return p;}}
         internal static Rectangle Fit(Size area,Size image){float scale=Math.Min(area.Width/(float)image.Width,area.Height/(float)image.Height);int w=(int)Math.Round(image.Width*scale),h=(int)Math.Round(image.Height*scale);return new Rectangle((area.Width-w)/2,(area.Height-h)/2,w,h);}
-        protected override void OnPaint(PaintEventArgs e){if(Frame==null)return;e.Graphics.InterpolationMode=InterpolationMode.Bilinear;Rectangle r=Fit(ClientSize,Frame.Size);if(Outgoing==null){e.Graphics.DrawImage(Frame,r);return;}float p=Math.Max(0,Math.Min(1,Progress));p=p*p*(3-2*p);var state=e.Graphics.Save();e.Graphics.SetClip(r);int move=(int)Math.Round(r.Height*p);var old=r;old.Y-=move;var next=r;next.Y+=r.Height-move;e.Graphics.DrawImage(Outgoing,old);e.Graphics.DrawImage(Frame,next);e.Graphics.Restore(state);}
+        internal void InvalidateFrame(Rectangle changed)
+        {
+            var target = Fit(ClientSize, Frame.Size);
+            if (target.Size == Frame.Size)
+            {
+                changed.Offset(target.Location);
+                Invalidate(changed);
+            }
+            else Invalidate(target);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (Frame == null) return;
+            var canvas = Fit(ClientSize, Frame.Size);
+            if (canvas.Width == 0 || canvas.Height == 0) return;
+            var graphics = e.Graphics;
+            if (canvas.Size != Frame.Size) graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            if (Outgoing == null)
+            {
+                DrawFrame(graphics, Frame, canvas, e.ClipRectangle);
+                return;
+            }
+
+            float progress = Math.Max(0, Math.Min(1, Progress));
+            progress = progress * progress * (3 - 2 * progress);
+            int move = (int)Math.Round(canvas.Height * progress);
+            var state = graphics.Save();
+            graphics.SetClip(canvas, CombineMode.Intersect);
+            var old = canvas;
+            old.Offset(0, -move);
+            var next = canvas;
+            next.Offset(0, canvas.Height - move);
+            DrawFrame(graphics, Outgoing, old, e.ClipRectangle);
+            DrawFrame(graphics, Frame, next, e.ClipRectangle);
+            graphics.Restore(state);
+        }
+
+        private static void DrawFrame(Graphics graphics, Bitmap bitmap, Rectangle target, Rectangle clip)
+        {
+            if (target.Size != bitmap.Size)
+            {
+                graphics.DrawImage(bitmap, target);
+                return;
+            }
+
+            var visible = Rectangle.Intersect(target, clip);
+            if (visible.Width == 0 || visible.Height == 0) return;
+            var source = visible;
+            source.Offset(-target.X, -target.Y);
+            graphics.DrawImage(bitmap, visible, source, GraphicsUnit.Pixel);
+        }
     }
 }

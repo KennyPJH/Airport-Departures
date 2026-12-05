@@ -5,7 +5,7 @@ using System.Runtime.CompilerServices;
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: System.Reflection.AssemblyTitle("Airport-Departures")]
 [assembly: System.Reflection.AssemblyDescription("Airport departure displays and Windows screen saver")]
-[assembly: System.Reflection.AssemblyVersion("1.2.4.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.5.0")]
 
 namespace ChnDepartures
 {

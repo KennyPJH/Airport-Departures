@@ -69,10 +69,50 @@ namespace ChnDepartures
             using(var a=Graphics.FromImage(old))using(var b=Graphics.FromImage(current))
             using(var surface=new SaverSurface(IntPtr.Zero){ClientSize=new Size(320,180),Frame=current,Outgoing=old,Progress=0.5f})
             {a.Clear(Color.Red);b.Clear(Color.Blue);surface.DrawToBitmap(image,new Rectangle(0,0,320,180));Check(image.GetPixel(160,20).R>200&&image.GetPixel(160,160).B>200,"Upward airport animation");image.Save(Path.Combine(output,"saver-airport-transition.png"));}
+            CheckRotationRendering();
             CheckProfiles(output);
             CheckSettingsLayout(output);
             CheckMixedDisplays(output);
             File.WriteAllText(Path.Combine(output,"saver-result.txt"),"PASS: 14-item order, FIDS Xiamen scopes and bilingual pagination, settings layout and round-trip by device, independent monitors with shared rotation, and hot-plug cleanup.\r\n");
+        }
+
+        private static void CheckRotationRendering()
+        {
+            using (var host = new Form { Opacity = 0, ShowInTaskbar = false })
+            {
+                host.Show();
+                var resolution = new Size(3840, 2160);
+                using (var session = new SaverSession(host.Handle, true, detectDisplays: () =>
+                    new[] { new SaverTarget("rotation", new Rectangle(Point.Empty, resolution), host.Handle) }))
+                {
+                    try
+                    {
+                        session.Tick();
+                        var frame = (Bitmap)AirportModule.Get(session, "frame");
+                        var board = ((MainWindow)AirportModule.Get(session, "source")).Module.Board;
+                        Check(frame.Size == resolution && board.ClientSize == resolution,
+                            "4K rotation paints at the display's native resolution");
+
+                        var original = frame.GetPixel(10, 10);
+                        frame.SetPixel(10, 10, Color.Magenta);
+                        frame.SetPixel(50, 50, Color.Magenta);
+                        board.Invalidate(new Rectangle(8, 8, 5, 5));
+                        session.Tick();
+                        Check(frame.GetPixel(10, 10) == original && frame.GetPixel(50, 50).ToArgb() == Color.Magenta.ToArgb(),
+                            "Rotation repaints only the invalidated area");
+
+                        resolution = new Size(1080, 1920);
+                        session.FitScreens();
+                        session.Tick();
+                        frame = (Bitmap)AirportModule.Get(session, "frame");
+                        var fitted = SaverSurface.Fit(resolution, new Size(16, 9));
+                        Check(frame.Size == fitted.Size && board.ClientSize == fitted.Size,
+                            "Rotation resize keeps the landscape aspect ratio without rendering unused pixels");
+                    }
+                    finally { session.ExitThread(); }
+                }
+                host.Close();
+            }
         }
 
         private static void CheckXiamenScope(XmnBoard board, XmnFilter filter)

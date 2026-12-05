@@ -1,8 +1,10 @@
-# Airport-Departures 1.2.4 · 机场航站楼出发航班实时大屏
+# Airport-Departures 1.2.5 · 机场航站楼出发航班实时大屏
 
 把机场航站楼里的出发航班大屏带到 Windows 桌面。
 
 **Airport-Departures** 是一款面向航空爱好者的 Windows 航班显示程序，提供多座机场的实时出发航班信息，界面参考各机场的航显样式。可以作为桌面窗口使用，也可以全屏展示，或用作自动轮播的 Windows 屏幕保护程序。
+
+**1.2.5** 提高 14 项屏保轮播在高分辨率屏幕上的清晰度，滚动时只重绘变化区域。Windows 包包含屏保卸载脚本。
 
 **1.2.4** 修复屏保安装脚本登记路径时带入多余引号的问题，便于在 Windows 屏保设置中选择和管理 Airport-Departures。
 
@@ -44,7 +46,7 @@
 
 ## 下载与运行
 
-1.2.4 的 Windows 包文件名为 `Airport-Departures-Windows-1.2.4.zip`。可使用 Windows 包或按下文从源码构建。
+1.2.5 的 Windows 包文件名为 `Airport-Departures-Windows-1.2.5.zip`。可使用 Windows 包或按下文从源码构建。
 
 如要设置空闲时自动显示航班，请看[屏幕保护程序](#屏幕保护程序)。
 
@@ -119,7 +121,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 -Check
 ```
 
-检查构建还会生成 Airport-Checks.exe、测试资源索引和 validation/。Windows 运行包可在检查通过后由 `python tools/build/package-windows.py 1.2.4` 生成，包含 EXE、SCR、配套配置及运行资源。
+检查构建还会生成 Airport-Checks.exe、测试资源索引和 validation/。Windows 运行包可在检查通过后由 `python tools/build/package-windows.py 1.2.5` 生成，包含 EXE、SCR、配套配置及运行资源。
 
 构建使用 Windows PowerShell 与 .NET Framework C# 编译器，不需要安装 NuGet 依赖或 Visual Studio。请先确保 .NET Framework 4.8 可用。
 
