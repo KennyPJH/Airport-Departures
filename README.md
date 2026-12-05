@@ -1,8 +1,10 @@
-# Airport-Departures 1.2.3 · 机场航站楼出发航班实时大屏
+# Airport-Departures 1.2.4 · 机场航站楼出发航班实时大屏
 
 把机场航站楼里的出发航班大屏带到 Windows 桌面。
 
 **Airport-Departures** 是一款面向航空爱好者的 Windows 航班显示程序，提供多座机场的实时出发航班信息，界面参考各机场的航显样式。可以作为桌面窗口使用，也可以全屏展示，或用作自动轮播的 Windows 屏幕保护程序。
+
+**1.2.4** 修复屏保安装脚本登记路径时带入多余引号的问题，便于在 Windows 屏保设置中选择和管理 Airport-Departures。
 
 **1.2.3** 修复 Windows 发布包的模块加载问题，主程序和屏保随包提供 DLL 探测配置。羽田简体中文名称修正为「洛杉矶」。
 
@@ -42,7 +44,9 @@
 
 ## 下载与运行
 
-1.2.3 的 Windows 包文件名为 `Airport-Departures-Windows-1.2.3.zip`。可使用 Windows 包或按下文从源码构建。
+1.2.4 的 Windows 包文件名为 `Airport-Departures-Windows-1.2.4.zip`。可使用 Windows 包或按下文从源码构建。
+
+如要设置空闲时自动显示航班，请看[屏幕保护程序](#屏幕保护程序)。
 
 1. 双击 `run.cmd` 启动 Airport-Departures。要查看羽田航班，在「机场 / 数据源」中选择「东京 · 羽田机场」。
 2. 从底栏或右键菜单先选机场，再按需选择航站楼。切换机场会自动选用对应版式。首都机场默认 T3，白云机场默认 T2，改选具体航站楼会切换版式，选择「全部」则沿用当前版式。也可单独调整 UI 版式、航班类别、时间窗和屏幕布局。
@@ -70,12 +74,16 @@
 
 ## 屏幕保护程序
 
-源码构建同时生成 `Airport-Departures.scr`。
+### 安装与启用
 
-- 双击 `preview-saver.cmd` 试运行，移动鼠标或按键退出。
-- 双击 `install-saver.cmd` 打开 Windows 屏保设置，选择屏保、设置等待时间并应用。
-- 点击 Windows 屏保设置中的「设置」，从下拉框选择显示器，再选择「14 项轮播」或「独立航显」。独立航显可设置机场数据源、航站楼、UI 版式、航班类别、时间窗和屏幕布局。布局列表只显示所选 UI 支持的选项。
-- 将整个运行目录放在固定位置后再安装。Windows 启动该路径下的 SCR，程序从 SCR 所在目录加载模块和资源。移动目录后，请在新位置右键单击 `Airport-Departures.scr` 并选择「安装」。
+1. **解压到固定位置。** 从 Releases 下载 Windows ZIP 并完整解压。保留整个 `bin/` 目录，包括 `Airport-Departures.scr`、`Airport-Departures.scr.config`，以及 `modules/`、`resources/` 和 `assets/`。源码用户先运行 `build.cmd`，以上文件位于 `outputs/airport-departures/`。
+2. **打开 Windows 屏保设置。** 双击解压目录或源码根目录的 `install-saver.cmd`。也可以右键单击运行目录里的 `Airport-Departures.scr`，选择「安装」。以后可从 Windows 的「设置 → 个性化 → 锁屏界面 → 屏幕保护程序」重新打开该窗口。[Microsoft 的屏保设置说明](https://support.microsoft.com/zh-cn/windows/experience/configure-a-screen-saver-in-windows)
+3. **选择屏保和等待时间。** 确认「屏幕保护程序」下拉框选中 **Airport-Departures**，将「等待」设为所需的空闲分钟数。点击「应用」或「确定」，Windows 会在达到该空闲时间后自动启动屏保。
+4. **按显示器配置。** 在 Windows 屏保窗口点「设置…」，在 Airport-Departures 窗口的「显示器」下拉框逐屏选择「14 项轮播」或「独立航显」。独立航显可设置机场、航站楼、UI 版式、航班类别、时间窗和屏幕布局。布局列表随版式变化。逐屏设置后点击「确定」保存，再在 Windows 屏保窗口应用。
+
+点击 Windows 屏保窗口中的「预览」，或双击 `preview-saver.cmd`，可立即全屏测试。移动鼠标或按键即可退出。若预览正常但空闲时看不到屏保，检查 Windows 的关闭显示器和睡眠时间是否早于屏保的「等待」时间。移动或升级解压目录后，从新位置重新运行 `install-saver.cmd`。
+
+### 轮播顺序
 
 选择轮播的显示器同步按以下顺序循环：
 
@@ -105,7 +113,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 -Check
 ```
 
-检查构建还会生成 Airport-Checks.exe、测试资源索引和 validation/。Windows 运行包可在检查通过后由 `python tools/build/package-windows.py 1.2.3` 生成，包含 EXE、SCR、配套配置及运行资源。
+检查构建还会生成 Airport-Checks.exe、测试资源索引和 validation/。Windows 运行包可在检查通过后由 `python tools/build/package-windows.py 1.2.4` 生成，包含 EXE、SCR、配套配置及运行资源。
 
 构建使用 Windows PowerShell 与 .NET Framework C# 编译器，不需要安装 NuGet 依赖或 Visual Studio。请先确保 .NET Framework 4.8 可用。
 
