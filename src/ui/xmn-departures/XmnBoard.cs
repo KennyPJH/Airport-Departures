@@ -225,6 +225,7 @@ namespace PkxDepartures
             catch (Exception error)
             {
                 if (!(error is HttpRequestException || error is OperationCanceledException || error is IOException ||
+                    error is InvalidDataException ||
                     error is FormatException || error is OverflowException || error is ArgumentException))
                     throw;
                 if (request == current)

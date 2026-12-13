@@ -419,8 +419,43 @@ namespace ChnDepartures
             }
         }
 
+        private static async Task CheckXmnRefresh()
+        {
+            var now = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8));
+            var flight = ItamiSources.Make("MF8039", null, now.AddMinutes(10), "温州", "Wenzhou",
+                null, "正在登机", "Boarding", "05");
+            bool incomplete = false;
+            var source = new FlapSource("XMN test", "XMN", "China Standard Time", (hours, token) =>
+            {
+                if (incomplete)
+                    XmnFeed.CompleteSnapshot(new XmnSnapshot { Total = 1 });
+                return Task.FromResult(new List<FlapDeparture> { flight });
+            });
+            using (var board = new XmnBoard())
+            {
+                board.SelectSource(source);
+                board.Activate(true);
+                await board.RefreshAsync();
+                var previous = AirportModule.Get(board, "snapshot");
+                Require(previous != null && !board.Failed, "XMN loads an initial snapshot");
+
+                incomplete = true;
+                await board.RefreshAsync();
+                var retry = (DateTime)AirportModule.Get(board, "nextRefresh") - DateTime.UtcNow;
+                Require(board.Failed && !board.Updating && ReferenceEquals(AirportModule.Get(board, "snapshot"), previous) &&
+                    retry > TimeSpan.FromSeconds(55) && retry <= TimeSpan.FromMinutes(1),
+                    "XMN keeps the previous snapshot and schedules a one-minute retry after an incomplete response");
+
+                incomplete = false;
+                await board.RefreshAsync();
+                Require(!board.Failed && !ReferenceEquals(AirportModule.Get(board, "snapshot"), previous),
+                    "XMN replaces the previous snapshot after a successful refresh");
+            }
+        }
+
         private static async Task CheckIntegratedWindow(MainWindow window, string output)
         {
+            await CheckXmnRefresh();
             CheckHanedaPanel(output);
             CheckHanedaTimeColumns(output);
             CheckHanedaBadgeAlignment(output);

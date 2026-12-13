@@ -83,13 +83,41 @@ namespace PkxDepartures
                     snapshot.Flights.AddRange(item.Flights);
                 }
             }
+            CompleteSnapshot(snapshot);
+            return snapshot;
+        }
+
+        internal static void CompleteSnapshot(XmnSnapshot snapshot)
+        {
             if (snapshot.Total.HasValue && snapshot.Flights.Count != snapshot.Total.Value)
                 throw new InvalidDataException("Incomplete XMN departure list.");
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (snapshot.Flights.Any(flight => !seen.Add(flight.Number + "|" + flight.Destination + "|" + flight.Planned)))
-                throw new InvalidDataException("Repeated XMN departure row.");
+
             AssignDepartureDates(snapshot);
-            return snapshot;
+            var flights = new Dictionary<Tuple<string, string, string, DateTime>, XmnFlight>();
+            snapshot.Flights.RemoveAll(flight =>
+            {
+                if (!flight.PlannedAt.HasValue) return false;
+                var key = Tuple.Create(flight.Number, flight.Via, flight.Destination, flight.PlannedAt.Value);
+                XmnFlight existing;
+                if (!flights.TryGetValue(key, out existing))
+                {
+                    flights.Add(key, flight);
+                    return false;
+                }
+
+                existing.SharedNumbers = existing.SharedNumbers.Union(flight.SharedNumbers).ToArray();
+                if (!existing.ActualDepartureAt.HasValue && flight.ActualDepartureAt.HasValue)
+                {
+                    existing.ActualDeparture = flight.ActualDeparture;
+                    existing.ActualDepartureAt = flight.ActualDepartureAt;
+                    if (!string.IsNullOrEmpty(flight.Status)) existing.Status = flight.Status;
+                    if (!string.IsNullOrEmpty(flight.Gate)) existing.Gate = flight.Gate;
+                }
+                if (string.IsNullOrEmpty(existing.Status)) existing.Status = flight.Status;
+                if (string.IsNullOrEmpty(existing.Gate)) existing.Gate = flight.Gate;
+                if (string.IsNullOrEmpty(existing.Terminal)) existing.Terminal = flight.Terminal;
+                return true;
+            });
         }
 
         internal static void AssignDepartureDates(XmnSnapshot snapshot)

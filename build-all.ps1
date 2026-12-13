@@ -50,8 +50,7 @@ try {
     Invoke-Build 'src\app\build.ps1'
     Invoke-Build 'src\app\build.ps1' @('-ScreenSaver')
     $exe = Join-Path $stage 'Airport-Departures.exe'
-    $fileVersion = [version](Get-Item -LiteralPath $exe).VersionInfo.FileVersion
-    $version = $fileVersion.ToString(3)
+    $version = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
     Copy-Item -LiteralPath $exe -Destination (Join-Path $stage "Airport-Departures-$version.exe")
     Copy-Item -LiteralPath (Join-Path $stage 'Airport-Departures.scr') -Destination (Join-Path $stage "Airport-Departures-$version.scr")
     foreach ($extension in 'exe','scr') {

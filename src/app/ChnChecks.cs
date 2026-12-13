@@ -172,6 +172,18 @@ namespace ChnDepartures
             Check(row.Number == "MF8039" && row.SharedNumbers.Single() == "NS8039" && row.Terminal == "T3" && row.Gate == "05" &&
                 row.Via == "温州" && row.Destination == "沈阳" && row.Planned == TimeSpan.FromMinutes(365) && row.Status == "正在登机" &&
                 row.Boarding == TimeSpan.FromMinutes(325), "Existing official source mapping preserved");
+
+            var duplicate = PkxDepartures.XmnFeed.Parse(html.Replace("NS8039", "CZ8039").Replace("<a>05</a>", "<a></a>"))
+                .Flights.Single();
+            var evening = new PkxDepartures.XmnFlight { Number = "MF8123", Planned = TimeSpan.FromHours(23) };
+            var nextMorning = PkxDepartures.XmnFeed.Parse(html).Flights.Single();
+            data.Flights.AddRange(new[] { duplicate, evening, nextMorning });
+            data.Total = 4;
+            PkxDepartures.XmnFeed.CompleteSnapshot(data);
+            Check(data.Flights.SequenceEqual(new[] { row, evening, nextMorning }) &&
+                row.SharedNumbers.SequenceEqual(new[] { "NS8039", "CZ8039" }) && row.Gate == "05" &&
+                row.PlannedAt == data.Published.Date.AddMinutes(365) && nextMorning.PlannedAt == row.PlannedAt.Value.AddDays(1),
+                "XMN merges duplicate rows on the same date and keeps the next day's flight");
         }
 
         [STAThread] private static int Main(string[] args)

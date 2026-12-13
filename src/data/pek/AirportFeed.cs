@@ -200,6 +200,11 @@ namespace PekDepartures
             lock(dayLock){foreach(var entry in loaded)days[entry.Date]=entry;revision++;}
             var day=loaded.FirstOrDefault(d=>d.Date==today)??loaded.OrderByDescending(d=>d.FetchedUtc).First();
             try { cached = CurrentFlights(); }
+            catch (OperationCanceledException)
+            {
+                if (!stopping.IsCancellationRequested) throw;
+                return false;
+            }
             catch (ArgumentException) { return false; }
             catch (InvalidOperationException) { return false; }
             fetched = new DateTimeOffset(day.FetchedUtc, TimeSpan.Zero);
